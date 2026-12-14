@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunward Terminal</title>
+<meta name="description" content="Weather for where you are, laid out like a market terminal.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="WX Terminal">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="terminal-180.png">
+<link rel="icon" href="terminal-192.png">
+<link rel="manifest" href="terminal.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: one dense column of numbered terminal panels; fixed function-key bar at the bottom.
+   Temperature is the "price" (24h change, 3h candles), precipitation is the "volume". */
+:root{
+  --bg:#000000; --panel:#070707; --line:#262626; --rule:#3a3a3a;
+  --amber:#ffa028; --amber-dim:#a8691c; --white:#ececec; --grey:#8b8b8b; --dim:#5c5c5c;
+  --hdr:#13244a; --hdr-ink:#ffffff; --up:#3bd65c; --down:#ff4b3e; --yellow:#ffe24a; --cyan:#62c6ff;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --f-cond:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--amber); font:12px/1.35 var(--f-mono); font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:calc(env(safe-area-inset-bottom,0px) + 58px);
+}
+.wrap{max-width:560px; margin:0 auto; padding-left:max(8px, env(safe-area-inset-left,0px)); padding-right:max(8px, env(safe-area-inset-right,0px))}
+button{font:inherit; color:inherit; cursor:pointer}
+button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-offset:1px}
+.w{color:var(--white)} .g{color:var(--grey)} .d{color:var(--dim)} .a{color:var(--amber)} .y{color:var(--yellow)} .c{color:var(--cyan)}
+.up{color:var(--up)} .dn{color:var(--down)}
+
+/* top bar */
+.topbar{display:flex; align-items:stretch; gap:6px; padding-top:6px}
+.brand{background:var(--amber); color:#000; font:700 12px/1 var(--f-cond); letter-spacing:.06em; padding:6px 7px; display:flex; align-items:center}
+.loc{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center}
+.loc b{font:600 15px/1.1 var(--f-cond); color:var(--white); letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.loc span{font-size:10.5px; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.clock{text-align:right; display:flex; flex-direction:column; justify-content:center}
+.clock b{font:600 15px/1.1 var(--f-mono); color:var(--white)}
+.clock span{font-size:10.5px; color:var(--grey)}
+
+.cmd{display:flex; align-items:center; gap:8px; margin-top:6px; padding:5px 6px; background:#111; border:1px solid var(--line)}
+.cmd .prompt{color:var(--yellow); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:uppercase}
+.cmd .prompt i{font-style:normal; background:var(--amber); color:#000; padding:0 4px; margin-left:4px}
+.status{font-weight:600; white-space:nowrap}
+.status::before{content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; vertical-align:1px}
+.status.live{color:var(--up)} .status.stale{color:var(--amber)} .status.err{color:var(--down)}
+.msg{margin-top:4px; padding:6px; border:1px solid var(--down); color:var(--white); font-size:11.5px}
+.msg b{color:var(--down)}
+.msg button{margin-top:6px; background:var(--up); color:#000; border:0; padding:4px 10px; font-weight:700}
+
+/* ticker */
+.ticker{margin-top:6px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); overflow:hidden; white-space:nowrap; background:#050505}
+.ticker-track{display:inline-flex; padding:5px 0; animation:tick 60s linear infinite}
+.ticker-track span{padding:0 14px 0 0}
+.ticker-track span b{color:var(--white); font-weight:500; margin:0 4px}
+@keyframes tick{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+
+/* panels */
+.panel{margin-top:8px; background:var(--panel); border:1px solid var(--line); scroll-margin-top:calc(env(safe-area-inset-top,0px) + 6px)}
+.ph{display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--hdr); color:var(--hdr-ink); padding:4px 6px; font:600 12px/1.2 var(--f-cond); letter-spacing:.05em; text-transform:uppercase}
+.ph .n{color:var(--yellow); margin-right:6px}
+.ph small{font:500 10.5px var(--f-mono); color:#b9c6e4; letter-spacing:0}
+.pb{padding:6px}
+
+/* quote */
+.quote{display:flex; align-items:flex-end; justify-content:space-between; gap:8px; padding:4px 2px 6px; border-bottom:1px solid var(--line)}
+.last{font:600 44px/0.95 var(--f-mono); color:var(--white); letter-spacing:-1px}
+.last small{font-size:16px; color:var(--grey); margin-left:3px; letter-spacing:0}
+.chg{text-align:right; font-weight:600; font-size:15px; line-height:1.2}
+.chg span{display:block; font-size:10.5px; font-weight:400; color:var(--grey)}
+.condline{display:flex; justify-content:space-between; gap:8px; padding:5px 2px; color:var(--white); text-transform:uppercase; border-bottom:1px solid var(--line)}
+.kv{display:grid; grid-template-columns:1fr 1fr; column-gap:10px}
+.kv div{display:flex; justify-content:space-between; gap:6px; padding:3px 2px; border-bottom:1px dotted #1d1d1d; min-width:0; white-space:nowrap}
+.kv div > span:first-child{color:var(--amber)}
+.kv div > span:last-child{color:var(--white); overflow:hidden; text-overflow:ellipsis}
+
+/* tables */
+.tbl{width:100%; border-collapse:collapse; font-size:11.5px}
+.tbl th{color:var(--grey); font-weight:500; text-align:right; padding:3px 3px; border-bottom:1px solid var(--rule); white-space:nowrap}
+.tbl td{text-align:right; padding:2px 3px; color:var(--white); white-space:nowrap; border-bottom:1px solid #141414}
+.tbl th:first-child, .tbl td:first-child{text-align:left}
+.tbl td.l, .tbl th.l{text-align:left}
+.tbl tr.past td{color:var(--dim)}
+.tbl tr.now td{background:var(--amber); color:#000; font-weight:600}
+.tbl tr.now td.up, .tbl tr.now td.dn{color:#000}
+.scrollx{overflow-x:auto}
+.chart svg{display:block; width:100%; height:auto}
+.legend{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10.5px; color:var(--grey); padding:4px 2px 2px}
+.legend i{display:inline-block; width:8px; height:8px; margin-right:4px; vertical-align:0}
+.sub{color:var(--yellow); font:600 11px var(--f-cond); letter-spacing:.06em; text-transform:uppercase; margin:8px 2px 2px}
+
+.keybtn{display:inline-flex; align-items:center; gap:6px; border:0; background:var(--amber); color:#000; font:700 11.5px var(--f-cond); letter-spacing:.06em; padding:6px 10px; text-transform:uppercase}
+.keybtn.on{background:var(--up)}
+.posrow{display:flex; justify-content:center; margin-top:6px}
+.note{color:var(--grey); font-size:10.5px; text-align:center; margin:5px 4px 0}
+
+footer{margin:10px 0 4px; color:var(--dim); font-size:10.5px; line-height:1.6; text-align:center}
+footer a{color:var(--grey)}
+
+/* function keys */
+.fkeys{position:fixed; left:0; right:0; bottom:0; z-index:20; background:#0b0b0b; border-top:1px solid var(--rule);
+  padding:6px max(8px, env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px, env(safe-area-inset-left,0px))}
+.fkeys div{max-width:560px; margin:0 auto; display:grid; grid-template-columns:1.25fr repeat(5,1fr); gap:4px}
+.fkeys button{border:0; height:36px; font:700 11px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; background:var(--yellow); color:#000; padding:0}
+.fkeys button.go{background:var(--up)}
+.fkeys button.go.busy{background:var(--amber)}
+.blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){ .ticker-track,.blink{animation:none} .ticker{overflow-x:auto} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">WX</div>
+    <div class="loc"><b><span id="place">LOCATING</span> <span id="flag"></span></b><span id="where">ACQUIRING POSITION…</span></div>
+    <div class="clock"><b id="clock">--:--:--</b><span id="tz">LOCAL</span></div>
+  </header>
+
+  <div class="cmd">
+    <span class="prompt" id="prompt">WX <i>GO</i></span>
+    <span class="status stale" id="status">WAIT</span>
+  </div>
+  <div class="msg" id="msg" hidden></div>
+
+  <div class="ticker" aria-label="Summary ticker"><div class="ticker-track" id="ticker"><span>WX TERMINAL <b>LOADING</b></span></div></div>
+
+  <section class="panel" id="p-now" aria-label="Current conditions">
+    <div class="ph"><span><span class="n">1)</span>Current quote</span><small id="asof">--</small></div>
+    <div class="pb">
+      <div class="quote">
+        <div class="last" id="last">--.-<small>°C</small></div>
+        <div class="chg" id="chg">--<span>CHG 24H</span></div>
+      </div>
+      <div class="condline"><span id="cond">--</span><span id="feels">FEELS --</span></div>
+      <div class="kv" id="kv"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-hrly" aria-label="Today hour by hour">
+    <div class="ph"><span><span class="n">2)</span>Intraday · temp / precip</span><small id="hrSum">--</small></div>
+    <div class="pb">
+      <div class="chart" id="candles"></div>
+      <div class="legend">
+        <span><i style="background:var(--up)"></i>3H CANDLE UP <i style="background:var(--down);margin-left:6px"></i>DOWN</span>
+        <span><i style="background:var(--cyan)"></i>PRECIP MM (VOLUME)</span>
+      </div>
+      <div class="scrollx"><table class="tbl" id="hrTbl" aria-label="Hourly forecast table"></table></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-astro" aria-label="Sun and moon">
+    <div class="ph"><span><span class="n">3)</span>Astro · sun &amp; moon</span><small id="astroDate">--</small></div>
+    <div class="pb">
+      <div class="kv" id="sunKv"></div>
+      <div class="chart" id="elev"></div>
+      <div class="sub">Moon</div>
+      <div class="kv" id="moonKv"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-3d" aria-label="Three day outlook">
+    <div class="ph"><span><span class="n">4)</span>3-day outlook</span><small>FCST · °C · KM/H</small></div>
+    <div class="pb scrollx"><table class="tbl" id="dTbl" aria-label="Three day forecast table"></table></div>
+  </section>
+
+  <section class="panel" id="p-pos" aria-label="Sun position">
+    <div class="ph"><span><span class="n">5)</span>Sun position</span><small id="posAsof">--</small></div>
+    <div class="pb">
+      <div class="kv" id="posKv"></div>
+      <div class="chart" id="radar" style="max-width:300px;margin:6px auto 0"></div>
+      <div class="note" id="facing">&nbsp;</div>
+      <div class="posrow"><button type="button" class="keybtn" id="compassBtn">Compass <span>&lt;GO&gt;</span></button></div>
+      <div class="note" id="dialNote">CENTRE = OVERHEAD · EDGE = HORIZON · LINE = TODAY'S PATH</div>
+    </div>
+  </section>
+
+  <footer>
+    <div id="src">SRC OPEN-METEO · ASTRO CALC ON DEVICE</div>
+    <a href="./">Classic Sunward view</a>
+  </footer>
+</div>
+
+<nav class="fkeys" aria-label="Function keys">
+  <div>
+    <button type="button" class="go" id="goBtn" aria-label="Refresh">GO ↻</button>
+    <button type="button" data-jump="p-now">1 Now</button>
+    <button type="button" data-jump="p-hrly">2 Hrly</button>
+    <button type="button" data-jump="p-astro">3 Astro</button>
+    <button type="button" data-jump="p-3d">4 3D</button>
+    <button type="button" data-jump="p-pos">5 Pos</button>
+  </div>
+</nav>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const S = { coords:null, place:null, wx:null, fetchedAt:0, busy:false, error:null, heading:null, compassOn:false };
+
+/* ---------- shared with the classic view ---------- */
+/* ---------- sun math (NOAA / Meeus approximations, accurate to a fraction of a degree) ---------- */
+const PI = Math.PI, rad = PI/180, dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, e = rad*23.4397;
+const toDays = d => d.valueOf()/dayMs - 0.5 + J1970 - J2000;
+function sunPos(date, lat, lon){
+  const d = toDays(date), M = rad*(357.5291 + 0.98560028*d);
+  const C = rad*(1.9148*Math.sin(M) + 0.02*Math.sin(2*M) + 0.0003*Math.sin(3*M));
+  const L = M + C + rad*102.9372 + PI;
+  const dec = Math.asin(Math.sin(e)*Math.sin(L));
+  const ra = Math.atan2(Math.sin(L)*Math.cos(e), Math.cos(L));
+  const phi = rad*lat, H = rad*(280.16 + 360.9856235*d) + rad*lon - ra;
+  const alt = Math.asin(Math.sin(phi)*Math.sin(dec) + Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H)*Math.sin(phi) - Math.tan(dec)*Math.cos(phi));
+  // geometric altitude; sunrise/sunset use -0.833° to allow for refraction and the sun's radius
+  return { alt: alt/rad, az: (az/rad + 180 + 360) % 360 };
+}
+function dayInfo(base, lat, lon){
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const end = new Date(base.getFullYear(), base.getMonth(), base.getDate()+1);
+  const mins = Math.round((end - start)/6e4);
+  const alts = [];
+  for (let i=0;i<=mins;i++) alts.push(sunPos(new Date(+start + i*6e4), lat, lon).alt);
+  const cross = h => {
+    const up=[], down=[];
+    for (let i=1;i<alts.length;i++){
+      const a0=alts[i-1], a1=alts[i];
+      if (a0<h && a1>=h) up.push(new Date(+start + (i-1 + (h-a0)/(a1-a0))*6e4));
+      else if (a0>=h && a1<h) down.push(new Date(+start + (i-1 + (a0-h)/(a0-a1))*6e4));
+    }
+    return {up, down};
+  };
+  let maxI = 0; alts.forEach((a,i)=>{ if (a>alts[maxI]) maxI=i; });
+  const rs = cross(-0.833), g6 = cross(6), g4 = cross(-4);
+  const rise = rs.up[0] || null, set = rs.down[rs.down.length-1] || null;
+  let polar = null;
+  if (!rise && !set) polar = alts[maxI] > 0 ? 'day' : 'night';
+  let daylight = 0;
+  alts.forEach(a => { if (a >= -0.833) daylight++; });
+  return {
+    start, end, alts, rise, set, polar,
+    noon: new Date(+start + maxI*6e4), maxAlt: alts[maxI],
+    daylightMin: Math.max(0, daylight-1),
+    goldenAM: (g4.up[0] && g6.up[0]) ? [g4.up[0], g6.up[0]] : null,
+    goldenPM: (g6.down.length && g4.down.length) ? [g6.down[g6.down.length-1], g4.down[g4.down.length-1]] : null
+  };
+}
+/* ---------- moon (Meeus low-precision, as used by SunCalc) ---------- */
+function sunRaDec(d){
+  const M = rad*(357.5291 + 0.98560028*d);
+  const L = M + rad*(1.9148*Math.sin(M) + 0.02*Math.sin(2*M) + 0.0003*Math.sin(3*M)) + rad*102.9372 + PI;
+  return { dec: Math.asin(Math.sin(e)*Math.sin(L)), ra: Math.atan2(Math.sin(L)*Math.cos(e), Math.cos(L)) };
+}
+function moonRaDec(d){
+  const L = rad*(218.316 + 13.176396*d), M = rad*(134.963 + 13.064993*d), F = rad*(93.272 + 13.229350*d);
+  const l = L + rad*6.289*Math.sin(M), b = rad*5.128*Math.sin(F), dist = 385001 - 20905*Math.cos(M);
+  return { ra: Math.atan2(Math.sin(l)*Math.cos(e) - Math.tan(b)*Math.sin(e), Math.cos(l)),
+           dec: Math.asin(Math.sin(b)*Math.cos(e) + Math.cos(b)*Math.sin(e)*Math.sin(l)), dist };
+}
+function moonAlt(date, lat, lon){
+  const d = toDays(date), c = moonRaDec(d), phi = rad*lat;
+  const H = rad*(280.16 + 360.9856235*d) + rad*lon - c.ra;
+  let h = Math.asin(Math.sin(phi)*Math.sin(c.dec) + Math.cos(phi)*Math.cos(c.dec)*Math.cos(H));
+  if (h >= 0) h += 0.0002967 / Math.tan(h + 0.00312536/(h + 0.08901179)); // refraction
+  return h/rad;
+}
+function moonIllum(date){
+  const d = toDays(date), s = sunRaDec(d), m = moonRaDec(d), sd = 149598000;
+  const phi = Math.acos(Math.sin(s.dec)*Math.sin(m.dec) + Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra - m.ra));
+  const inc = Math.atan2(sd*Math.sin(phi), m.dist - sd*Math.cos(phi));
+  const ang = Math.atan2(Math.cos(s.dec)*Math.sin(s.ra - m.ra), Math.sin(s.dec)*Math.cos(m.dec) - Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra - m.ra));
+  return { fraction: (1 + Math.cos(inc))/2, phase: 0.5 + 0.5*inc*(ang < 0 ? -1 : 1)/PI };
+}
+function moonTimes(base, lat, lon){
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const end = new Date(base.getFullYear(), base.getMonth(), base.getDate()+1);
+  const step = 2*6e4, h0 = 0.133;
+  let rise = null, set = null, prev = moonAlt(start, lat, lon), t0 = +start;
+  for (let t = +start + step; t <= +end; t += step){
+    const a = moonAlt(new Date(t), lat, lon);
+    if (prev < h0 && a >= h0 && !rise) rise = new Date(t0 + (h0-prev)/(a-prev)*step);
+    if (prev >= h0 && a < h0 && !set) set = new Date(t0 + (prev-h0)/(prev-a)*step);
+    prev = a; t0 = t;
+  }
+  return { rise, set, up: prev >= h0 };
+}
+function phaseName(p){
+  if (p < 0.034 || p > 0.966) return 'New moon';
+  if (p < 0.216) return 'Waxing crescent';
+  if (p < 0.284) return 'First quarter';
+  if (p < 0.466) return 'Waxing gibbous';
+  if (p < 0.534) return 'Full moon';
+  if (p < 0.716) return 'Waning gibbous';
+  if (p < 0.784) return 'Last quarter';
+  return 'Waning crescent';
+}
+function nextPhases(now){
+  let prev = moonIllum(now).phase, full = null, nw = null;
+  for (let i = 1; i <= 24*31 && !(full && nw); i++){
+    const t = new Date(+now + i*36e5), p = moonIllum(t).phase;
+    if (!full && prev < 0.5 && p >= 0.5) full = t;
+    if (!nw && prev > 0.9 && p < 0.1) nw = t;
+    prev = p;
+  }
+  return { full, nw };
+}
+function moonSVG(phase, fraction, south){
+  const c = 24, r = 20, rx = (r*Math.abs(1 - 2*fraction)).toFixed(2);
+  const waxing = phase < 0.5, crescent = fraction < 0.5;
+  let d;
+  if (waxing) d = `M${c} ${c-r}A${r} ${r} 0 0 1 ${c} ${c+r}A${rx} ${r} 0 0 ${crescent ? 0 : 1} ${c} ${c-r}Z`;
+  else d = `M${c} ${c-r}A${r} ${r} 0 0 0 ${c} ${c+r}A${rx} ${r} 0 0 ${crescent ? 1 : 0} ${c} ${c-r}Z`;
+  return `<circle cx="${c}" cy="${c}" r="${r}" fill="var(--moon-dark)"/>
+    <path d="${d}" fill="var(--moon-lit)"${south ? ` transform="matrix(-1 0 0 1 ${2*c} 0)"` : ''}/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--muted)" stroke-opacity=".35"/>`;
+}
+
+const CARD = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const cardinal = deg => CARD[Math.round(((deg%360)+360)%360 / 22.5) % 16];
+const CARD_LONG = {N:'north',NNE:'north-northeast',NE:'northeast',ENE:'east-northeast',E:'east',ESE:'east-southeast',SE:'southeast',SSE:'south-southeast',S:'south',SSW:'south-southwest',SW:'southwest',WSW:'west-southwest',W:'west',WNW:'west-northwest',NW:'northwest',NNW:'north-northwest'};
+
+/* ---------- formatting ---------- */
+const tFmt = new Intl.DateTimeFormat(undefined, {hour:'numeric', minute:'2-digit'});
+function timeParts(d){
+  if (!d) return {main:'--', ap:''};
+  const parts = tFmt.formatToParts(d);
+  const ap = parts.find(p => p.type==='dayPeriod');
+  const main = parts.filter(p => p.type!=='dayPeriod').map(p=>p.value).join('').trim();
+  return {main, ap: ap ? ap.value : ''};
+}
+const tStr = d => d ? tFmt.format(d) : '--';
+const timeHTML = d => { const p = timeParts(d); return esc(p.main) + (p.ap ? '<small>'+esc(p.ap)+'</small>' : ''); };
+const dur = m => `${Math.floor(m/60)}h ${String(Math.round(m%60)).padStart(2,'0')}m`;
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const T = c => c==null ? '--' : Math.round(c);
+const W = k => k==null ? '--' : Math.round(k)+' km/h';
+const nf = new Intl.NumberFormat(undefined, {maximumFractionDigits:0});
+
+/* ---------- weather codes & icons ---------- */
+const WMO = {
+  0:['Clear','clear'],1:['Mostly clear','partly'],2:['Partly cloudy','partly'],3:['Overcast','cloudy'],
+  45:['Fog','fog'],48:['Freezing fog','fog'],
+  51:['Light drizzle','drizzle'],53:['Drizzle','drizzle'],55:['Heavy drizzle','drizzle'],
+  56:['Freezing drizzle','drizzle'],57:['Freezing drizzle','drizzle'],
+  61:['Light rain','rain'],63:['Rain','rain'],65:['Heavy rain','rain'],66:['Freezing rain','rain'],67:['Freezing rain','rain'],
+  71:['Light snow','snow'],73:['Snow','snow'],75:['Heavy snow','snow'],77:['Snow grains','snow'],
+  80:['Rain showers','rain'],81:['Rain showers','rain'],82:['Heavy showers','rain'],85:['Snow showers','snow'],86:['Heavy snow showers','snow'],
+  95:['Thunderstorms','storm'],96:['Thunderstorms with hail','storm'],99:['Thunderstorms with hail','storm']
+};
+const wmo = c => WMO[c] || ['Unknown','cloudy'];
+const CLOUD = 'M10 25h13.5a5.5 5.5 0 0 0 .6-10.97A7.5 7.5 0 0 0 9.6 16.2 4.5 4.5 0 0 0 10 25z';
+const SUNG = (cx,cy,r,ray) => {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--sun-ico,#f5b041)" stroke="none"/>`;
+  for (let i=0;i<8;i++){ const a=i*PI/4, x1=cx+Math.cos(a)*(r+2.2), y1=cy+Math.sin(a)*(r+2.2), x2=cx+Math.cos(a)*(r+2.2+ray), y2=cy+Math.sin(a)*(r+2.2+ray);
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--sun-ico,#f5b041)"/>`; }
+  return s;
+};
+const MOON = (cx,cy,r) => `<path d="M${cx+r*0.35} ${cy-r} a${r} ${r} 0 1 0 ${r*0.65} ${r*1.55} a${r*0.8} ${r*0.8} 0 0 1 -${r*0.65} -${r*1.55}z" fill="#dfe6f2" stroke="none"/>`;
+function icon(kind, night){
+  const up = `<g transform="translate(0 -4)"><path d="${CLOUD}" fill="currentColor" fill-opacity=".14"/></g>`;
+  const upc = `<g transform="translate(0 -4)"><path d="${CLOUD}"/></g>`;
+  let b = '';
+  switch(kind){
+    case 'clear': b = night ? MOON(16,16,8) : SUNG(16,16,6,3.2); break;
+    case 'partly': b = (night ? MOON(12,11,6) : SUNG(12,11,4.5,2.4)) + `<path d="${CLOUD}" fill="var(--cloud-fill,#fff)" fill-opacity=".92" transform="translate(3 2) scale(.85)"/><path d="${CLOUD}" transform="translate(3 2) scale(.85)"/>`; break;
+    case 'cloudy': b = `<path d="${CLOUD}" fill="currentColor" fill-opacity=".14"/><path d="${CLOUD}"/>`; break;
+    case 'fog': b = `<path d="M6 12h20M4 17h24M7 22h18M10 27h12"/>`; break;
+    case 'drizzle': b = up + upc + `<path d="M11 25v1.5M16 26v1.5M21 25v1.5M13.5 29v.5M18.5 29v.5"/>`; break;
+    case 'rain': b = up + upc + `<path d="M11 24l-1.5 4M16 24l-1.5 5M21 24l-1.5 4"/>`; break;
+    case 'snow': b = up + upc + `<g fill="currentColor" stroke="none"><circle cx="11" cy="26" r="1.3"/><circle cx="16" cy="28" r="1.3"/><circle cx="21" cy="26" r="1.3"/><circle cx="13.5" cy="30.5" r="1.1"/><circle cx="18.5" cy="30.5" r="1.1"/></g>`; break;
+    case 'storm': b = up + upc + `<path d="M17 22l-4 5h4l-2 4" stroke="var(--sun-ico,#f5b041)"/>`; break;
+  }
+  return `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${b}</g>`;
+}
+
+function locate(){
+  return new Promise((res, rej) => {
+    if (!('geolocation' in navigator)) return rej({code: 0});
+    navigator.geolocation.getCurrentPosition(
+      p => res({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, gpsAlt: p.coords.altitude, gpsAltAcc: p.coords.altitudeAccuracy}),
+      rej, {enableHighAccuracy: true, timeout: 20000, maximumAge: 60000});
+  });
+}
+async function getPlace(lat, lon){
+  try {
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&localityLanguage=en`);
+    if (!r.ok) return null;
+    const j = await r.json();
+    const town = j.city || j.locality || j.principalSubdivision || '';
+    return town ? { town, cc: (j.countryCode || '').toUpperCase(), sub: (j.principalSubdivisionCode || '').toUpperCase(), country: j.countryName || '' } : null;
+  } catch(e){ return null; }
+}
+function flagFor(cc, sub){
+  // England, Scotland and Wales have their own flags on iPhone
+  const tag = {'GB-ENG':'eng','GB-SCT':'sct','GB-WLS':'wls'}[sub];
+  if (tag) return String.fromCodePoint(0x1F3F4, ...[...('gb' + tag)].map(c => 0xE0000 + c.charCodeAt(0)), 0xE007F);
+  if (!/^[A-Z]{2}$/.test(cc || '')) return '';
+  return String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+}
+
+
+/* ---------- terminal formatting ---------- */
+const t24 = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+const t24s = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+const hm = d => d ? t24.format(d) : '--:--';
+const f1 = v => v == null || !isFinite(v) ? '--' : v.toFixed(1);
+const f0 = v => v == null || !isFinite(v) ? '--' : String(Math.round(v));
+const sgn = (v, dp=1) => v == null || !isFinite(v) ? '--' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(dp);
+const cls = (v, eps=0.05) => v == null ? 'g' : v > eps ? 'up' : v < -eps ? 'dn' : 'g';
+const arr = (v, eps=0.05) => v == null ? '' : v > eps ? '▲' : v < -eps ? '▼' : '■';
+const mm = v => v == null ? '--' : v === 0 ? '0.0' : v < 0.1 ? '<0.1' : v.toFixed(1);
+const durT = m => `${Math.floor(m/60)}H${String(Math.round(m%60)).padStart(2,'0')}M`;
+const dayTag = d => d.toLocaleDateString('en-GB', {weekday:'short'}).toUpperCase() + ' ' + String(d.getDate()).padStart(2,'0') + d.toLocaleDateString('en-GB', {month:'short'}).toUpperCase();
+const SHORT = {clear:'CLR', partly:'PCLDY', cloudy:'OVC', fog:'FOG', drizzle:'DZ', rain:'RAIN', snow:'SNOW', storm:'TSTM'};
+const kv = rows => rows.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('');
+function altitude(){
+  const c = S.coords;
+  if (c && c.gpsAlt != null && isFinite(c.gpsAlt) && (c.gpsAltAcc == null || c.gpsAltAcc <= 30))
+    return {m: c.gpsAlt, src: 'GPS' + (c.gpsAltAcc ? ' ±' + Math.round(c.gpsAltAcc) + 'M' : '')};
+  if (S.wx && S.wx.elevation != null && isFinite(S.wx.elevation)) return {m: S.wx.elevation, src: 'TERRAIN'};
+  return null;
+}
+
+/* ---------- index helpers into the forecast ---------- */
+function idx(){
+  const wx = S.wx; if (!wx) return null;
+  const now = (wx.current.time || '');
+  const today = now.slice(0,10);
+  let di = wx.daily.time.indexOf(today); if (di < 0) di = 0;
+  let hi = wx.hourly.time.findIndex(t => t.slice(0,13) === now.slice(0,13)); if (hi < 0) hi = 0;
+  const hours = []; wx.hourly.time.forEach((t,i) => { if (t.slice(0,10) === today) hours.push(i); });
+  return { today, di, hi, hours };
+}
+
+/* ---------- 1) quote ---------- */
+function renderQuote(){
+  const wx = S.wx; if (!wx) return;
+  const c = wx.current, d = wx.daily, h = wx.hourly, ix = idx();
+  const prev = ix.hi >= 24 ? h.temperature_2m[ix.hi - 24] : null;
+  const ch = prev == null ? null : c.temperature_2m - prev;
+  const pct = prev && Math.abs(prev) >= 1 ? ch / Math.abs(prev) * 100 : null;
+  $('last').innerHTML = esc(f1(c.temperature_2m)) + '<small>°C</small>';
+  $('chg').className = 'chg ' + cls(ch);
+  $('chg').innerHTML = `${arr(ch)} ${esc(sgn(ch))}${pct != null ? ` (${esc(sgn(pct))}%)` : ''}<span>VS 24H AGO</span>`;
+  const [label, kind] = wmo(c.weather_code);
+  $('cond').textContent = label.toUpperCase();
+  $('feels').innerHTML = 'FEELS <span class="w">' + esc(f1(c.apparent_temperature)) + '</span>';
+  const p3 = ix.hi >= 3 && h.pressure_msl ? h.pressure_msl[ix.hi] - h.pressure_msl[ix.hi - 3] : null;
+  const tend = p3 == null ? '' : p3 >= 1 ? 'RISING' : p3 <= -1 ? 'FALLING' : 'STEADY';
+  const hiT = d.temperature_2m_max[ix.di], loT = d.temperature_2m_min[ix.di];
+  const hiY = ix.di > 0 ? d.temperature_2m_max[ix.di - 1] : null;
+  const dHi = hiY == null ? null : hiT - hiY;
+  const totalMm = ix.hours.reduce((a,i) => a + (h.precipitation[i] || 0), 0);
+  const a = altitude();
+  $('kv').innerHTML = kv([
+    ['HIGH', `${esc(f1(hiT))} <span class="${cls(dHi)}">${esc(sgn(dHi))}</span>`],
+    ['LOW', esc(f1(loT))],
+    ['RANGE', esc(f1(hiT - loT))],
+    ['DEW PT', esc(f1(c.dew_point_2m))],
+    ['WIND', `${esc(f0(c.wind_speed_10m))} ${c.wind_speed_10m >= 2 ? cardinal(c.wind_direction_10m) : 'CALM'}`],
+    ['GUST', esc(f0(c.wind_gusts_10m))],
+    ['PRES', esc(f1(c.pressure_msl))],
+    ['3H', `<span class="${cls(p3, 0.3)}">${esc(sgn(p3))} ${tend}</span>`],
+    ['RH', esc(f0(c.relative_humidity_2m)) + '%'],
+    ['CLOUD', esc(f0(c.cloud_cover)) + '%'],
+    ['POP', esc(f0(d.precipitation_probability_max[ix.di])) + '%'],
+    ['PRECIP', mm(totalMm) + ' MM'],
+    ['ALT', a ? nf.format(Math.round(a.m)) + ' M' : '--'],
+    ['ALT SRC', a ? a.src : '--']
+  ]);
+  $('asof').textContent = 'AS OF ' + hm(new Date(S.fetchedAt)) + ' · °C KM/H HPA';
+}
+
+/* ---------- 2) intraday ---------- */
+function renderIntraday(){
+  const wx = S.wx; if (!wx) return;
+  const h = wx.hourly, ix = idx(), H = ix.hours;
+  if (!H.length) return;
+  const tt = H.map(i => h.temperature_2m[i]);
+  const pp = H.map(i => h.precipitation[i] || 0);
+  const nowH = H.indexOf(ix.hi);
+  const now = new Date(), frac = nowH + now.getMinutes()/60;
+  const Wd = 360, plotW = 318, top = 10, priceH = 120, gap = 14, volH = 40, Hd = top + priceH + gap + volH + 16;
+  let lo = Math.min(...tt), hi = Math.max(...tt);
+  const span = Math.max(2, hi - lo); lo -= span*0.12; hi += span*0.12;
+  const X = hr => hr / H.length * plotW;
+  const Y = v => top + (hi - v) / (hi - lo) * priceH;
+  const rawStep = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const step = [1,2,5,10].map(m => m*mag).find(s => s >= rawStep) || rawStep;
+  let grid = '';
+  for (let v = Math.ceil(lo/step)*step; v <= hi; v += step){
+    grid += `<line x1="0" x2="${plotW}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f1f1f"/>
+      <text x="${plotW+4}" y="${Y(v)+3.5}" font-size="9.5" fill="var(--grey)">${esc(v.toFixed(step < 1 ? 1 : 0))}</text>`;
+  }
+  let candles = '';
+  for (let b = 0; b*3 < H.length - 1; b++){
+    const h0 = b*3, h1 = Math.min(b*3 + 3, H.length - 1);
+    const seg = tt.slice(h0, h1 + 1), o = tt[h0], c = tt[h1];
+    const hh = Math.max(...seg), ll = Math.min(...seg), upc = c >= o;
+    const col = upc ? 'var(--up)' : 'var(--down)';
+    const cx = X(h0 + (h1 - h0)/2), w = plotW / H.length * 3 * 0.62;
+    const fut = h0 >= nowH && nowH >= 0;
+    const yb = Math.min(Y(o), Y(c)), hb = Math.max(1.5, Math.abs(Y(o) - Y(c)));
+    candles += `<g opacity="${fut ? .55 : 1}">
+      <line x1="${cx}" x2="${cx}" y1="${Y(hh)}" y2="${Y(ll)}" stroke="${col}" stroke-width="1.3"/>
+      <rect x="${cx - w/2}" y="${yb}" width="${w}" height="${hb}" fill="${upc && !fut ? 'none' : fut ? 'none' : col}" stroke="${col}" stroke-width="1.3" ${fut ? 'stroke-dasharray="3 2"' : ''}/>
+    </g>`;
+  }
+  // hourly close line
+  const line = tt.map((v,i) => (i ? 'L' : 'M') + X(i + 0.5).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+  const vTop = top + priceH + gap, vMax = Math.max(2, ...pp);
+  const bw = plotW / H.length;
+  const vols = pp.map((v,i) => v > 0 ? `<rect x="${(X(i) + bw*0.15).toFixed(1)}" y="${(vTop + volH - v/vMax*volH).toFixed(1)}" width="${(bw*0.7).toFixed(1)}" height="${(v/vMax*volH).toFixed(1)}" fill="var(--cyan)" opacity="${nowH >= 0 && i < nowH ? .45 : .9}"/>` : '').join('');
+  const xt = [0,6,12,18].map(hr => `<text x="${X(hr)+2}" y="${Hd-3}" font-size="9.5" fill="var(--grey)">${String(hr).padStart(2,'0')}:00</text><line x1="${X(hr)}" x2="${X(hr)}" y1="${top}" y2="${vTop+volH}" stroke="#1a1a1a"/>`).join('');
+  const cur = wx.current.temperature_2m;
+  const nowLine = nowH >= 0 ? `<line x1="${X(frac)}" x2="${X(frac)}" y1="${top}" y2="${vTop+volH}" stroke="var(--amber)" stroke-dasharray="2 3"/>
+    <text x="${Math.min(X(frac)+3, plotW-24)}" y="${top+8}" font-size="9" fill="var(--amber)">NOW</text>` : '';
+  $('candles').innerHTML = `<svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="Today's temperature as three-hour candles with hourly precipitation bars">
+    ${xt}${grid}
+    <path d="${line}" fill="none" stroke="var(--white)" stroke-opacity=".35" stroke-width="1"/>
+    ${candles}
+    <line x1="0" x2="${plotW}" y1="${vTop+volH}" y2="${vTop+volH}" stroke="var(--rule)"/>
+    <text x="${plotW+4}" y="${vTop+8}" font-size="9" fill="var(--grey)">${esc(vMax.toFixed(1))}</text>
+    <text x="${plotW+4}" y="${vTop+volH}" font-size="9" fill="var(--grey)">MM</text>
+    ${vols}${nowLine}
+    <rect x="${plotW+1}" y="${Y(cur)-7}" width="${Wd-plotW-1}" height="14" fill="var(--amber)"/>
+    <text x="${plotW+4}" y="${Y(cur)+3.5}" font-size="10" font-weight="700" fill="#000">${esc(f1(cur))}</text>
+  </svg>`;
+  const total = pp.reduce((a,b) => a+b, 0);
+  $('hrSum').textContent = `H ${f1(Math.max(...tt))} L ${f1(Math.min(...tt))} · ${mm(total)} MM`;
+
+  let rows = '<thead><tr><th>TIME</th><th>TEMP</th><th>CHG</th><th>MM</th><th>POP</th><th>WIND</th><th class="l">DIR</th></tr></thead><tbody>';
+  H.forEach((i, k) => {
+    const t = h.temperature_2m[i], prevT = i > 0 ? h.temperature_2m[i-1] : null, ch = prevT == null ? null : t - prevT;
+    const p = h.precipitation[i] || 0, pop = h.precipitation_probability ? h.precipitation_probability[i] : null;
+    const ws = h.wind_speed_10m ? h.wind_speed_10m[i] : null, wd = h.wind_direction_10m ? h.wind_direction_10m[i] : null;
+    const state = nowH < 0 ? '' : k < nowH ? 'past' : k === nowH ? 'now' : '';
+    rows += `<tr class="${state}"><td>${esc(h.time[i].slice(11,16))}</td><td>${esc(f1(t))}</td>
+      <td class="${cls(ch)}">${esc(sgn(ch))}</td><td class="${p > 0 && state !== 'now' ? 'c' : ''}">${mm(p)}</td>
+      <td>${pop == null ? '--' : pop + '%'}</td><td>${esc(f0(ws))}</td><td class="l">${wd == null ? '--' : (ws >= 2 ? cardinal(wd) : 'CLM')}</td></tr>`;
+  });
+  $('hrTbl').innerHTML = rows + '</tbody>';
+}
+
+/* ---------- 3) astro ---------- */
+function renderAstro(){
+  if (!S.coords) return;
+  const {lat, lon} = S.coords, now = new Date();
+  const di = dayInfo(now, lat, lon), y = new Date(now); y.setDate(y.getDate() - 1);
+  const dy = dayInfo(y, lat, lon), pos = sunPos(now, lat, lon);
+  let dSec = null;
+  if (di.rise && di.set && dy.rise && dy.set) dSec = Math.round(((di.set - di.rise) - (dy.set - dy.rise))/1000);
+  const dTxt = dSec == null ? '--' : `<span class="${cls(dSec,0)}">${dSec > 0 ? '+' : dSec < 0 ? '−' : '±'}${Math.floor(Math.abs(dSec)/60)}M${String(Math.abs(dSec)%60).padStart(2,'0')}S</span>`;
+  $('astroDate').textContent = dayTag(now);
+  $('sunKv').innerHTML = kv([
+    ['SUNRISE', di.polar === 'day' ? 'UP 24H' : di.polar === 'night' ? 'NONE' : hm(di.rise)],
+    ['SUNSET', di.polar ? '--' : hm(di.set)],
+    ['DAYLEN', durT(di.daylightMin)],
+    ['Δ 1D', dTxt],
+    ['NOON', hm(di.noon)],
+    ['MAX EL', f1(di.maxAlt) + '°'],
+    ['GOLD AM', di.goldenAM ? `${hm(di.goldenAM[0])}-${hm(di.goldenAM[1])}` : '--'],
+    ['GOLD PM', di.goldenPM ? `${hm(di.goldenPM[0])}-${hm(di.goldenPM[1])}` : '--']
+  ]);
+  // elevation chart
+  const Wd = 360, Hd = 92, plotW = 318, top = 8, ph = 70;
+  const yMax = Math.max(20, Math.ceil((di.maxAlt + 5)/10)*10), yMin = -Math.max(15, Math.min(yMax*0.5, 40));
+  const total = di.alts.length - 1, X = m => m/total*plotW, Y = a => top + (yMax - a)/(yMax - yMin)*ph;
+  let path = '';
+  for (let i = 0; i <= total; i += 10) path += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(di.alts[i]).toFixed(1);
+  const nm = (now - di.start)/6e4;
+  $('elev').innerHTML = `<svg viewBox="0 0 ${Wd} ${Hd}" role="img" aria-label="Sun elevation through today">
+    ${[0,6,12,18].map(h => `<line x1="${X(h*60)}" x2="${X(h*60)}" y1="${top}" y2="${top+ph}" stroke="#1a1a1a"/><text x="${X(h*60)+2}" y="${Hd-3}" font-size="9.5" fill="var(--grey)">${String(h).padStart(2,'0')}:00</text>`).join('')}
+    <line x1="0" x2="${plotW}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--grey)"/>
+    <text x="${plotW+4}" y="${Y(0)+3.5}" font-size="9" fill="var(--grey)">0°</text>
+    <text x="${plotW+4}" y="${Y(di.maxAlt)+3.5}" font-size="9" fill="var(--grey)">${esc(f0(di.maxAlt))}°</text>
+    <path d="${path}" fill="none" stroke="var(--yellow)" stroke-width="1.5"/>
+    <circle cx="${X(nm)}" cy="${Y(pos.alt)}" r="4" fill="${pos.alt >= -0.833 ? 'var(--yellow)' : '#000'}" stroke="var(--yellow)" stroke-width="1.5"/>
+  </svg>`;
+  // moon
+  const il = moonIllum(now), mt = moonTimes(now, lat, lon), nx = nextPhases(now);
+  const nextKey = (nx.full && (!nx.nw || nx.full < nx.nw)) ? ['NEXT FULL', nx.full] : nx.nw ? ['NEXT NEW', nx.nw] : null;
+  $('moonKv').innerHTML = kv([
+    ['PHASE', phaseName(il.phase).toUpperCase()],
+    ['ILLUM', Math.round(il.fraction*100) + '%'],
+    ['RISE', mt.rise ? hm(mt.rise) : (mt.set ? 'NONE' : (mt.up ? 'UP 24H' : 'DOWN'))],
+    ['SET', mt.set ? hm(mt.set) : 'NONE'],
+    [nextKey ? nextKey[0] : 'NEXT', nextKey ? dayTag(nextKey[1]) : '--'],
+    ['AGE', (il.phase*29.53).toFixed(1) + 'D']
+  ]);
+  renderPos(di, pos, now);
+  return {di, pos};
+}
+
+/* ---------- 4) outlook ---------- */
+function renderOutlook(){
+  const wx = S.wx; if (!wx) return;
+  const d = wx.daily, ix = idx();
+  let rows = '<thead><tr><th>DATE</th><th class="l">COND</th><th>LO</th><th>HI</th><th>Δ</th><th>POP</th><th>MM</th><th>WIND</th><th>GST</th><th class="l">DIR</th></tr></thead><tbody>';
+  for (let i = ix.di + 1; i <= ix.di + 3 && i < d.time.length; i++){
+    const date = new Date(d.time[i] + 'T12:00:00');
+    const [, k] = wmo(d.weather_code[i]);
+    const dHi = d.temperature_2m_max[i] - d.temperature_2m_max[i-1];
+    rows += `<tr><td>${esc(dayTag(date))}</td><td class="l">${SHORT[k] || '--'}</td>
+      <td>${esc(f0(d.temperature_2m_min[i]))}</td><td>${esc(f0(d.temperature_2m_max[i]))}</td>
+      <td class="${cls(dHi, 0.4)}">${arr(dHi, 0.4)}${esc(f0(Math.abs(dHi)))}</td>
+      <td>${esc(f0(d.precipitation_probability_max[i]))}%</td><td class="${d.precipitation_sum && d.precipitation_sum[i] > 0 ? 'c' : ''}">${d.precipitation_sum ? mm(d.precipitation_sum[i]) : '--'}</td>
+      <td>${d.wind_speed_10m_max ? esc(f0(d.wind_speed_10m_max[i])) : '--'}</td><td>${d.wind_gusts_10m_max ? esc(f0(d.wind_gusts_10m_max[i])) : '--'}</td>
+      <td class="l">${d.wind_direction_10m_dominant ? cardinal(d.wind_direction_10m_dominant[i]) : '--'}</td></tr>`;
+    // sunrise/sunset line under each day
+    if (S.coords){
+      const di = dayInfo(date, S.coords.lat, S.coords.lon);
+      rows += `<tr><td colspan="10" class="l" style="color:var(--grey);font-size:10.5px;padding-bottom:5px">  ${esc(wmo(d.weather_code[i])[0].toUpperCase())} · SUN ${di.polar ? (di.polar === 'day' ? 'UP 24H' : 'DOWN 24H') : hm(di.rise) + '-' + hm(di.set) + ' ' + durT(di.daylightMin)}</td></tr>`;
+    }
+  }
+  $('dTbl').innerHTML = rows + '</tbody>';
+}
+
+/* ---------- 5) sun position ---------- */
+function renderPos(di, pos, now){
+  $('posAsof').textContent = 'AS OF ' + hm(now);
+  $('posKv').innerHTML = kv([
+    ['AZIMUTH', f1(pos.az) + '° ' + cardinal(pos.az)],
+    ['ELEV', `<span class="${pos.alt >= -0.833 ? 'up' : 'dn'}">${esc(sgn(pos.alt))}°</span>`]
+  ]);
+  const R = 120, C = 150, inner = R - 8, rot = S.compassOn && S.heading != null ? -S.heading : 0;
+  const P = (az, alt) => { const r = inner*(90 - Math.max(alt,0))/90; return [C + r*Math.sin(az*rad), C - r*Math.cos(az*rad)]; };
+  let ticks = '';
+  for (let d = 0; d < 360; d += 10){
+    const big = d % 90 === 0, r2 = R - (big ? 10 : d % 30 === 0 ? 6 : 3);
+    ticks += `<line x1="${C+R*Math.sin(d*rad)}" y1="${C-R*Math.cos(d*rad)}" x2="${C+r2*Math.sin(d*rad)}" y2="${C-r2*Math.cos(d*rad)}" stroke="${big ? 'var(--amber)' : '#444'}" stroke-width="${big ? 1.6 : 1}"/>`;
+  }
+  const labels = [['N',0],['E',90],['S',180],['W',270]].map(([t,d]) => {
+    const x = C + (R+14)*Math.sin(d*rad), y = C - (R+14)*Math.cos(d*rad) + 4;
+    return `<text x="${x}" y="${y}" text-anchor="middle" font-size="12" font-weight="700" fill="${t === 'N' ? 'var(--down)' : 'var(--amber)'}" transform="rotate(${-rot} ${x} ${y-4})">${t}</text>`;
+  }).join('');
+  const rings = [0,30,60].map(a => `<circle cx="${C}" cy="${C}" r="${inner*(90-a)/90}" fill="none" stroke="#2a2a2a" ${a ? 'stroke-dasharray="2 3"' : ''}/>`).join('')
+    + `<line x1="${C-inner}" x2="${C+inner}" y1="${C}" y2="${C}" stroke="#1e1e1e"/><line y1="${C-inner}" y2="${C+inner}" x1="${C}" x2="${C}" stroke="#1e1e1e"/>`;
+  let path = '', on = false;
+  for (let i = 0; i < di.alts.length; i += 5){
+    const p = sunPos(new Date(+di.start + i*6e4), S.coords.lat, S.coords.lon);
+    if (p.alt >= -0.5){ const [x,y] = P(p.az, p.alt); path += (on ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); on = true; } else on = false;
+  }
+  const up = pos.alt >= -0.833;
+  const [sx, sy] = up ? P(pos.az, pos.alt) : [C + R*Math.sin(pos.az*rad), C - R*Math.cos(pos.az*rad)];
+  const facing = S.compassOn && S.heading != null ? `<path d="M${C} 4 l6 10 h-12z" fill="var(--white)"/>` : '';
+  $('radar').innerHTML = `<svg viewBox="0 0 300 300" role="img" aria-label="Sky chart of the sun's direction and height">
+    ${facing}<g style="transform:rotate(${rot}deg);transform-origin:150px 150px">
+    <circle cx="${C}" cy="${C}" r="${R}" fill="#030303" stroke="#333"/>${rings}${ticks}${labels}
+    <path d="${path}" fill="none" stroke="var(--amber)" stroke-opacity=".7" stroke-width="1.6"/>
+    <line x1="${C}" y1="${C}" x2="${sx}" y2="${sy}" stroke="var(--yellow)" stroke-dasharray="${up ? '0' : '3 3'}" opacity=".7"/>
+    <circle cx="${sx}" cy="${sy}" r="7" fill="${up ? 'var(--yellow)' : '#000'}" stroke="var(--yellow)" stroke-width="2"/>
+    </g></svg>`;
+  let txt;
+  if (S.compassOn && S.heading != null){
+    const diff = ((pos.az - S.heading + 540) % 360) - 180, a = Math.abs(Math.round(diff));
+    txt = a <= 8 ? 'SUN DEAD AHEAD' : a >= 172 ? 'SUN BEHIND YOU' : `TURN ${a}° ${diff > 0 ? 'RIGHT' : 'LEFT'} TO FACE SUN`;
+    txt += ' · HDG ' + f0(S.heading) + '° ' + cardinal(S.heading);
+  } else txt = up ? `SUN ${CARD_LONG[cardinal(pos.az)].toUpperCase()}, ${f0(pos.alt)}° UP` : `SUN BELOW HORIZON (${cardinal(pos.az)})`;
+  $('facing').textContent = txt;
+}
+let smooth = null, rafP = false;
+function onOrient(ev){
+  let h = null;
+  if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) h = ev.webkitCompassHeading;
+  else if (ev.absolute && ev.alpha != null) h = (360 - ev.alpha) % 360;
+  if (h == null) return;
+  smooth = smooth == null ? h : (smooth + ((((h - smooth + 540) % 360) - 180))*0.25 + 360) % 360;
+  S.heading = smooth;
+  if (!rafP){ rafP = true; requestAnimationFrame(() => { rafP = false; if (S.coords){ const now = new Date(); renderPos(dayInfo(now, S.coords.lat, S.coords.lon), sunPos(now, S.coords.lat, S.coords.lon), now); } }); }
+}
+async function toggleCompass(){
+  const btn = $('compassBtn');
+  if (S.compassOn){
+    window.removeEventListener('deviceorientation', onOrient, true); window.removeEventListener('deviceorientationabsolute', onOrient, true);
+    S.compassOn = false; S.heading = null; smooth = null; btn.classList.remove('on'); btn.firstChild.textContent = 'Compass ';
+    $('dialNote').textContent = "CENTRE = OVERHEAD · EDGE = HORIZON · LINE = TODAY'S PATH"; renderAstro(); return;
+  }
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+      if (await DeviceOrientationEvent.requestPermission() !== 'granted'){ $('dialNote').textContent = 'MOTION ACCESS DECLINED · REOPEN APP TO RETRY'; return; }
+    }
+  } catch(e){ $('dialNote').textContent = 'COMPASS NEEDS HTTPS'; return; }
+  if (typeof DeviceOrientationEvent === 'undefined'){ $('dialNote').textContent = 'NO COMPASS ON THIS DEVICE'; return; }
+  S.compassOn = true; btn.classList.add('on'); btn.firstChild.textContent = 'Compass on ';
+  window.addEventListener('deviceorientation', onOrient, true); window.addEventListener('deviceorientationabsolute', onOrient, true);
+  $('dialNote').textContent = 'HOLD PHONE FLAT · ▲ = YOUR HEADING';
+}
+
+/* ---------- header, ticker, status ---------- */
+const fmtC = (v, p, n) => `${Math.abs(v).toFixed(4)}${v >= 0 ? p : n}`;
+function renderHeader(){
+  const pl = S.place;
+  $('place').textContent = pl ? pl.town.toUpperCase() : (S.coords ? 'CURRENT POSITION' : 'LOCATING');
+  $('flag').textContent = pl ? flagFor(pl.cc, pl.sub) : '';
+  $('flag').title = pl ? (pl.country || pl.cc) : '';
+  if (S.coords){
+    const a = altitude();
+    $('where').textContent = `${fmtC(S.coords.lat,'N','S')} ${fmtC(S.coords.lon,'E','W')}` + (a ? ` · ALT ${nf.format(Math.round(a.m))}M` : '');
+  }
+  const cc = pl ? (pl.sub && /^GB-(ENG|SCT|WLS)$/.test(pl.sub) ? pl.sub.slice(3) : pl.cc) : '';
+  $('prompt').innerHTML = esc(((pl ? pl.town : 'LOCAL') + (cc ? ' ' + cc : '')).toUpperCase()) + ' WX <i>GO</i>';
+  renderStatus();
+}
+function renderStatus(){
+  const st = $('status');
+  if (S.error && !S.wx){ st.className = 'status err'; st.textContent = 'ERR'; return; }
+  const age = S.fetchedAt ? (Date.now() - S.fetchedAt)/6e4 : Infinity;
+  if (S.busy){ st.className = 'status stale'; st.innerHTML = '<span class="blink">UPDATING</span>'; return; }
+  if (age <= 15){ st.className = 'status live'; st.textContent = 'LIVE ' + hm(new Date(S.fetchedAt)); }
+  else { st.className = 'status stale'; st.textContent = S.fetchedAt ? 'STALE ' + hm(new Date(S.fetchedAt)) : 'WAIT'; }
+}
+function renderTicker(){
+  const wx = S.wx; if (!wx || !S.coords) return;
+  const c = wx.current, d = wx.daily, h = wx.hourly, ix = idx();
+  const prev = ix.hi >= 24 ? h.temperature_2m[ix.hi - 24] : null, ch = prev == null ? null : c.temperature_2m - prev;
+  const p3 = ix.hi >= 3 ? h.pressure_msl[ix.hi] - h.pressure_msl[ix.hi - 3] : null;
+  const di = dayInfo(new Date(), S.coords.lat, S.coords.lon), il = moonIllum(new Date());
+  const total = ix.hours.reduce((a,i) => a + (h.precipitation[i] || 0), 0);
+  const items = [
+    ['TEMP', f1(c.temperature_2m), ch, 1],
+    ['FEELS', f1(c.apparent_temperature)],
+    ['HI', f1(d.temperature_2m_max[ix.di])], ['LO', f1(d.temperature_2m_min[ix.di])],
+    ['WIND', f0(c.wind_speed_10m) + ' ' + cardinal(c.wind_direction_10m)], ['GUST', f0(c.wind_gusts_10m)],
+    ['PRES', f1(c.pressure_msl), p3, 0.3], ['RH', f0(c.relative_humidity_2m) + '%'],
+    ['PRECIP', mm(total) + 'MM'], ['RISE', hm(di.rise)], ['SET', hm(di.set)], ['MOON', Math.round(il.fraction*100) + '%']
+  ];
+  if (d.time[ix.di+1]) items.push(['TMRW', `${f0(d.temperature_2m_max[ix.di+1])}/${f0(d.temperature_2m_min[ix.di+1])} ${SHORT[wmo(d.weather_code[ix.di+1])[1]]}`]);
+  const one = items.map(([k, v, chg, eps]) => `<span>${k}<b>${esc(v)}</b>${chg != null ? `<em class="${cls(chg, eps)}" style="font-style:normal">${arr(chg, eps)}${esc(sgn(chg))}</em>` : ''}</span>`).join('');
+  $('ticker').innerHTML = one + one;
+  const secs = Math.max(30, items.length * 4.5);
+  $('ticker').style.animationDuration = secs + 's';
+}
+function renderAll(){ renderHeader(); renderQuote(); renderIntraday(); renderAstro(); renderOutlook(); renderTicker(); }
+function message(title, body, retry){
+  const m = $('msg');
+  if (!title){ m.hidden = true; m.innerHTML = ''; return; }
+  m.innerHTML = `<b>${esc(title)}</b> ${esc(body)}` + (retry ? '<br><button type="button" id="retry">RETRY &lt;GO&gt;</button>' : '');
+  m.hidden = false;
+  if (retry) $('retry').onclick = () => refresh();
+}
+
+/* ---------- data ---------- */
+async function getWeather(lat, lon){
+  const q = new URLSearchParams({
+    latitude: lat.toFixed(4), longitude: lon.toFixed(4), timezone: 'auto', forecast_days: '4', past_days: '1',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,pressure_msl',
+    hourly: 'temperature_2m,weather_code,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,pressure_msl',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'
+  });
+  const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+  if (!r.ok) throw new Error('weather ' + r.status);
+  return r.json();
+}
+async function refresh(){
+  if (S.busy) return;
+  S.busy = true; $('goBtn').classList.add('busy'); renderStatus();
+  try {
+    const c = await locate();
+    const moved = !S.coords || Math.hypot(c.lat - S.coords.lat, c.lon - S.coords.lon) > 0.01;
+    S.coords = c; if (moved) S.place = null;
+    renderHeader(); renderAstro();
+    const [wx, place] = await Promise.all([getWeather(c.lat, c.lon), (moved || !S.place) ? getPlace(c.lat, c.lon) : Promise.resolve(S.place)]);
+    S.wx = wx; S.place = place || S.place; S.fetchedAt = Date.now(); S.error = null;
+    store.set('tlast', {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt});
+    message(null);
+  } catch(err){
+    S.error = err;
+    if (err && err.code === 1) message('LOCATION OFF.', 'Settings › Privacy & Security › Location Services › Safari Websites › While Using the App. Then retry.', true);
+    else if (err && (err.code === 2 || err.code === 3)) message('NO POSITION FIX.', 'Check Location Services is on, then retry.', true);
+    else if (err && err.code === 0) message('NO LOCATION.', 'This browser cannot share your position.', false);
+    else message('FEED ERROR.', 'Weather data did not load. Check your connection.' + (S.wx ? ' Showing last data.' : ''), true);
+  } finally {
+    S.busy = false; $('goBtn').classList.remove('busy');
+    if (S.wx) renderAll(); else { renderHeader(); renderAstro(); }
+    renderStatus();
+  }
+}
+
+/* ---------- boot ---------- */
+function tickClock(){
+  const now = new Date();
+  $('clock').textContent = t24s.format(now);
+}
+try { $('tz').textContent = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'LOCAL').split('/').pop().replace(/_/g,' ').toUpperCase(); } catch(e){}
+$('goBtn').onclick = () => refresh();
+$('compassBtn').onclick = () => toggleCompass();
+document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $(b.dataset.jump); if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); });
+const last = store.get('tlast');
+if (last && last.coords && last.wx && last.wx.hourly){
+  Object.assign(S, {coords: last.coords, place: last.place && typeof last.place === 'object' ? last.place : null, wx: last.wx, fetchedAt: last.fetchedAt});
+  renderAll();
+}
+tickClock(); setInterval(tickClock, 1000);
+refresh();
+setInterval(() => { if (!document.hidden && S.coords){ renderAstro(); renderStatus(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ renderStatus(); if (Date.now() - S.fetchedAt > 10*60*1000) refresh(); } });
+})();
+</script>
+</body>
+</html>
