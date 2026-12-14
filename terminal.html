@@ -109,11 +109,42 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 footer{margin:10px 0 4px; color:var(--dim); font-size:10.5px; line-height:1.6; text-align:center}
 footer a{color:var(--grey)}
 
+/* location keys + add box + watchlist */
+.tabs{display:flex; gap:4px; margin-top:6px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none; border:1px solid var(--rule); background:#0d0d0d; color:var(--amber); font:600 11.5px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; padding:7px 9px; max-width:132px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tabs button[aria-pressed="true"]{background:var(--amber); color:#000; border-color:var(--amber)}
+.tabs button.add{color:var(--up); border-color:#1f5a2b}
+.tabs button.add[disabled]{color:var(--dim); border-color:var(--line)}
+.addbox{margin-top:6px; border:1px solid var(--amber-dim); background:var(--panel)}
+.srch{display:flex; align-items:center; gap:6px; border:1px solid var(--rule); background:#000; padding:0 8px}
+.srch span{color:var(--yellow); font-weight:700}
+.srch input{flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--white); font:500 16px/1 var(--f-mono); padding:9px 0; text-transform:uppercase}
+.srch input::placeholder{color:var(--dim)}
+.srch:focus-within{border-color:var(--yellow)}
+.res{margin-top:6px}
+.res button{display:grid; grid-template-columns:1fr auto; gap:2px 8px; width:100%; text-align:left; border:0; border-bottom:1px solid #161616; background:transparent; padding:7px 4px; color:var(--white)}
+.res button b{font:600 13px var(--f-cond); letter-spacing:.04em; text-transform:uppercase}
+.res button span{grid-column:1; color:var(--grey); font-size:10.5px}
+.res button i{grid-row:1 / span 2; grid-column:2; align-self:center; font-style:normal; background:var(--up); color:#000; font:700 11px var(--f-cond); padding:5px 8px}
+.res button[disabled] i{background:var(--dim)}
+.res .info{color:var(--grey); font-size:11px; padding:6px 4px}
+.addrow{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
+.keybtn.ghost{background:transparent; color:var(--grey); border:1px solid var(--rule)}
+.ph button.mini{text-transform:uppercase; border:1px solid #3c5288; background:transparent; color:#cfd9f2; font:600 10.5px var(--f-cond); letter-spacing:.06em; padding:3px 8px}
+.ph button.mini.on{background:var(--down); border-color:var(--down); color:#000}
+.wl tbody tr{cursor:pointer}
+.wl tr.sel td{background:#2a1b06}
+.wl tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+.wl td.nm{color:var(--amber); font-weight:600; max-width:120px; overflow:hidden; text-overflow:ellipsis}
+.wl button.rm{border:0; background:var(--down); color:#000; font:700 11px var(--f-cond); padding:3px 7px}
+.remote{color:var(--cyan)}
+
 /* function keys */
 .fkeys{position:fixed; left:0; right:0; bottom:0; z-index:20; background:#0b0b0b; border-top:1px solid var(--rule);
   padding:6px max(8px, env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px, env(safe-area-inset-left,0px))}
-.fkeys div{max-width:560px; margin:0 auto; display:grid; grid-template-columns:1.25fr repeat(5,1fr); gap:4px}
-.fkeys button{border:0; height:36px; font:700 11px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; background:var(--yellow); color:#000; padding:0}
+.fkeys div{max-width:560px; margin:0 auto; display:grid; grid-template-columns:1.2fr repeat(6,1fr); gap:3px}
+.fkeys button{border:0; height:36px; font:700 10.5px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; background:var(--yellow); color:#000; padding:0}
 .fkeys button.go{background:var(--up)}
 .fkeys button.go.busy{background:var(--amber)}
 .blink{animation:blink 1s steps(1) infinite}
@@ -135,7 +166,26 @@ footer a{color:var(--grey)}
   </div>
   <div class="msg" id="msg" hidden></div>
 
+  <nav class="tabs" id="tabs" aria-label="Locations"></nav>
+
+  <section class="addbox" id="addbox" aria-label="Add a location" hidden>
+    <div class="ph"><span><span class="n">+</span>Add to watchlist</span><small id="favCount">0/5</small></div>
+    <div class="pb">
+      <label class="srch"><span>&gt;</span><input id="q" type="search" placeholder="Type a city" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search for a city"></label>
+      <div class="res" id="results"><div class="info">TYPE AT LEAST 2 LETTERS. RESULTS SHOW BELOW.</div></div>
+      <div class="addrow">
+        <button type="button" class="keybtn" id="saveHere">★ Save my GPS location</button>
+        <button type="button" class="keybtn ghost" id="addClose">Close</button>
+      </div>
+    </div>
+  </section>
+
   <div class="ticker" aria-label="Summary ticker"><div class="ticker-track" id="ticker"><span>WX TERMINAL <b>LOADING</b></span></div></div>
+
+  <section class="panel" id="p-list" aria-label="Watchlist">
+    <div class="ph"><span><span class="n">0)</span>Watchlist monitor</span><span><small id="listAsof"></small> <button type="button" class="mini" id="editBtn" aria-pressed="false">Edit</button></span></div>
+    <div class="pb scrollx"><table class="tbl wl" id="wlTbl" aria-label="Watchlist"></table></div>
+  </section>
 
   <section class="panel" id="p-now" aria-label="Current conditions">
     <div class="ph"><span><span class="n">1)</span>Current quote</span><small id="asof">--</small></div>
@@ -182,7 +232,7 @@ footer a{color:var(--grey)}
       <div class="kv" id="posKv"></div>
       <div class="chart" id="radar" style="max-width:300px;margin:6px auto 0"></div>
       <div class="note" id="facing">&nbsp;</div>
-      <div class="posrow"><button type="button" class="keybtn" id="compassBtn">Compass <span>&lt;GO&gt;</span></button></div>
+      <div class="posrow" id="compassRow"><button type="button" class="keybtn" id="compassBtn">Compass <span>&lt;GO&gt;</span></button></div>
       <div class="note" id="dialNote">CENTRE = OVERHEAD · EDGE = HORIZON · LINE = TODAY'S PATH</div>
     </div>
   </section>
@@ -196,6 +246,7 @@ footer a{color:var(--grey)}
 <nav class="fkeys" aria-label="Function keys">
   <div>
     <button type="button" class="go" id="goBtn" aria-label="Refresh">GO ↻</button>
+    <button type="button" data-jump="p-list">0 List</button>
     <button type="button" data-jump="p-now">1 Now</button>
     <button type="button" data-jump="p-hrly">2 Hrly</button>
     <button type="button" data-jump="p-astro">3 Astro</button>
@@ -212,7 +263,9 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
-const S = { coords:null, place:null, wx:null, fetchedAt:0, busy:false, error:null, heading:null, compassOn:false };
+const S = { coords:null, place:null, wx:null, fetchedAt:0, busy:false, error:null, heading:null, compassOn:false,
+  view:'here', views:{}, favs:[], list:{}, listAt:0, editing:false };
+const MAX_FAVS = 5;
 
 /* ---------- shared with the classic view ---------- */
 /* ---------- sun math (NOAA / Meeus approximations, accurate to a fraction of a degree) ---------- */
@@ -415,9 +468,48 @@ function flagFor(cc, sub){
 
 
 /* ---------- terminal formatting ---------- */
-const t24 = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
-const t24s = new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
-const hm = d => d ? t24.format(d) : '--:--';
+// Times are shown in the viewed location's own time zone (a favourite abroad shows its local times)
+const fmtCache = {};
+function fmt(opts){
+  const tz = S.wx && S.wx.timezone && S.wx.timezone !== 'GMT' ? S.wx.timezone : undefined;
+  const key = (tz || '') + JSON.stringify(opts);
+  if (!fmtCache[key]){ try { fmtCache[key] = new Intl.DateTimeFormat('en-GB', Object.assign({timeZone: tz}, opts)); } catch(e){ fmtCache[key] = new Intl.DateTimeFormat('en-GB', opts); } }
+  return fmtCache[key];
+}
+const hm = d => d ? fmt({hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(d) : '--:--';
+const hms = d => fmt({hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'}).format(d);
+const tzOff = () => S.wx && S.wx.utc_offset_seconds != null ? S.wx.utc_offset_seconds : -new Date().getTimezoneOffset()*60;
+const locDate = (ms = Date.now()) => new Date(ms + tzOff()*1000).toISOString().slice(0,10);
+const dayStart = ds => { const [y,m,d] = ds.split('-').map(Number); return Date.UTC(y, m-1, d) - tzOff()*1000; };
+function sunDay(startMs){
+  const {lat, lon} = S.coords, alts = [];
+  for (let i = 0; i <= 1440; i++) alts.push(sunPos(new Date(startMs + i*6e4), lat, lon).alt);
+  const cross = h => { const up = [], down = [];
+    for (let i = 1; i < alts.length; i++){ const a0 = alts[i-1], a1 = alts[i];
+      if (a0 < h && a1 >= h) up.push(new Date(startMs + (i-1 + (h-a0)/(a1-a0))*6e4));
+      else if (a0 >= h && a1 < h) down.push(new Date(startMs + (i-1 + (a0-h)/(a0-a1))*6e4)); }
+    return {up, down}; };
+  let maxI = 0; alts.forEach((a,i) => { if (a > alts[maxI]) maxI = i; });
+  const rs = cross(-0.833), g6 = cross(6), g4 = cross(-4);
+  const rise = rs.up[0] || null, set = rs.down[rs.down.length-1] || null;
+  return { start: new Date(startMs), alts, rise, set,
+    polar: (!rise && !set) ? (alts[maxI] > 0 ? 'day' : 'night') : null,
+    noon: new Date(startMs + maxI*6e4), maxAlt: alts[maxI],
+    daylightMin: Math.max(0, alts.filter(a => a >= -0.833).length - 1),
+    goldenAM: (g4.up[0] && g6.up[0]) ? [g4.up[0], g6.up[0]] : null,
+    goldenPM: (g6.down.length && g4.down.length) ? [g6.down[g6.down.length-1], g4.down[g4.down.length-1]] : null };
+}
+function moonDay(startMs){
+  const {lat, lon} = S.coords, step = 2*6e4, h0 = 0.133;
+  let rise = null, set = null, prev = moonAlt(new Date(startMs), lat, lon), t0 = startMs;
+  for (let t = startMs + step; t <= startMs + 864e5; t += step){
+    const a = moonAlt(new Date(t), lat, lon);
+    if (prev < h0 && a >= h0 && !rise) rise = new Date(t0 + (h0-prev)/(a-prev)*step);
+    if (prev >= h0 && a < h0 && !set) set = new Date(t0 + (prev-h0)/(prev-a)*step);
+    prev = a; t0 = t;
+  }
+  return { rise, set, up: prev >= h0 };
+}
 const f1 = v => v == null || !isFinite(v) ? '--' : v.toFixed(1);
 const f0 = v => v == null || !isFinite(v) ? '--' : String(Math.round(v));
 const sgn = (v, dp=1) => v == null || !isFinite(v) ? '--' : (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(dp);
@@ -425,12 +517,15 @@ const cls = (v, eps=0.05) => v == null ? 'g' : v > eps ? 'up' : v < -eps ? 'dn' 
 const arr = (v, eps=0.05) => v == null ? '' : v > eps ? '▲' : v < -eps ? '▼' : '■';
 const mm = v => v == null ? '--' : v === 0 ? '0.0' : v < 0.1 ? '<0.1' : v.toFixed(1);
 const durT = m => `${Math.floor(m/60)}H${String(Math.round(m%60)).padStart(2,'0')}M`;
-const dayTag = d => d.toLocaleDateString('en-GB', {weekday:'short'}).toUpperCase() + ' ' + String(d.getDate()).padStart(2,'0') + d.toLocaleDateString('en-GB', {month:'short'}).toUpperCase();
+const dayTag = d => { const p = fmt({weekday:'short', day:'2-digit', month:'short'}).formatToParts(d), g = t => (p.find(x => x.type === t) || {}).value || '';
+  return (g('weekday') + ' ' + g('day') + g('month')).toUpperCase(); };
+const dayTagStr = ds => { const [y,m,d] = ds.split('-').map(Number), dt = new Date(Date.UTC(y, m-1, d, 12));
+  return (dt.toLocaleDateString('en-GB', {weekday:'short', timeZone:'UTC'}) + ' ' + String(d).padStart(2,'0') + dt.toLocaleDateString('en-GB', {month:'short', timeZone:'UTC'})).toUpperCase(); };
 const SHORT = {clear:'CLR', partly:'PCLDY', cloudy:'OVC', fog:'FOG', drizzle:'DZ', rain:'RAIN', snow:'SNOW', storm:'TSTM'};
 const kv = rows => rows.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('');
 function altitude(){
   const c = S.coords;
-  if (c && c.gpsAlt != null && isFinite(c.gpsAlt) && (c.gpsAltAcc == null || c.gpsAltAcc <= 30))
+  if (S.view === 'here' && c && c.gpsAlt != null && isFinite(c.gpsAlt) && (c.gpsAltAcc == null || c.gpsAltAcc <= 30))
     return {m: c.gpsAlt, src: 'GPS' + (c.gpsAltAcc ? ' ±' + Math.round(c.gpsAltAcc) + 'M' : '')};
   if (S.wx && S.wx.elevation != null && isFinite(S.wx.elevation)) return {m: S.wx.elevation, src: 'TERRAIN'};
   return null;
@@ -494,7 +589,7 @@ function renderIntraday(){
   const tt = H.map(i => h.temperature_2m[i]);
   const pp = H.map(i => h.precipitation[i] || 0);
   const nowH = H.indexOf(ix.hi);
-  const now = new Date(), frac = nowH + now.getMinutes()/60;
+  const frac = nowH + new Date(Date.now() + tzOff()*1000).getUTCMinutes()/60;
   const Wd = 360, plotW = 318, top = 10, priceH = 120, gap = 14, volH = 40, Hd = top + priceH + gap + volH + 16;
   let lo = Math.min(...tt), hi = Math.max(...tt);
   const span = Math.max(2, hi - lo); lo -= span*0.12; hi += span*0.12;
@@ -560,9 +655,8 @@ function renderIntraday(){
 /* ---------- 3) astro ---------- */
 function renderAstro(){
   if (!S.coords) return;
-  const {lat, lon} = S.coords, now = new Date();
-  const di = dayInfo(now, lat, lon), y = new Date(now); y.setDate(y.getDate() - 1);
-  const dy = dayInfo(y, lat, lon), pos = sunPos(now, lat, lon);
+  const {lat, lon} = S.coords, now = new Date(), st = dayStart(locDate());
+  const di = sunDay(st), dy = sunDay(st - 864e5), pos = sunPos(now, lat, lon);
   let dSec = null;
   if (di.rise && di.set && dy.rise && dy.set) dSec = Math.round(((di.set - di.rise) - (dy.set - dy.rise))/1000);
   const dTxt = dSec == null ? '--' : `<span class="${cls(dSec,0)}">${dSec > 0 ? '+' : dSec < 0 ? '−' : '±'}${Math.floor(Math.abs(dSec)/60)}M${String(Math.abs(dSec)%60).padStart(2,'0')}S</span>`;
@@ -593,7 +687,7 @@ function renderAstro(){
     <circle cx="${X(nm)}" cy="${Y(pos.alt)}" r="4" fill="${pos.alt >= -0.833 ? 'var(--yellow)' : '#000'}" stroke="var(--yellow)" stroke-width="1.5"/>
   </svg>`;
   // moon
-  const il = moonIllum(now), mt = moonTimes(now, lat, lon), nx = nextPhases(now);
+  const il = moonIllum(now), mt = moonDay(st), nx = nextPhases(now);
   const nextKey = (nx.full && (!nx.nw || nx.full < nx.nw)) ? ['NEXT FULL', nx.full] : nx.nw ? ['NEXT NEW', nx.nw] : null;
   $('moonKv').innerHTML = kv([
     ['PHASE', phaseName(il.phase).toUpperCase()],
@@ -613,10 +707,9 @@ function renderOutlook(){
   const d = wx.daily, ix = idx();
   let rows = '<thead><tr><th>DATE</th><th class="l">COND</th><th>LO</th><th>HI</th><th>Δ</th><th>POP</th><th>MM</th><th>WIND</th><th>GST</th><th class="l">DIR</th></tr></thead><tbody>';
   for (let i = ix.di + 1; i <= ix.di + 3 && i < d.time.length; i++){
-    const date = new Date(d.time[i] + 'T12:00:00');
     const [, k] = wmo(d.weather_code[i]);
     const dHi = d.temperature_2m_max[i] - d.temperature_2m_max[i-1];
-    rows += `<tr><td>${esc(dayTag(date))}</td><td class="l">${SHORT[k] || '--'}</td>
+    rows += `<tr><td>${esc(dayTagStr(d.time[i]))}</td><td class="l">${SHORT[k] || '--'}</td>
       <td>${esc(f0(d.temperature_2m_min[i]))}</td><td>${esc(f0(d.temperature_2m_max[i]))}</td>
       <td class="${cls(dHi, 0.4)}">${arr(dHi, 0.4)}${esc(f0(Math.abs(dHi)))}</td>
       <td>${esc(f0(d.precipitation_probability_max[i]))}%</td><td class="${d.precipitation_sum && d.precipitation_sum[i] > 0 ? 'c' : ''}">${d.precipitation_sum ? mm(d.precipitation_sum[i]) : '--'}</td>
@@ -624,7 +717,7 @@ function renderOutlook(){
       <td class="l">${d.wind_direction_10m_dominant ? cardinal(d.wind_direction_10m_dominant[i]) : '--'}</td></tr>`;
     // sunrise/sunset line under each day
     if (S.coords){
-      const di = dayInfo(date, S.coords.lat, S.coords.lon);
+      const di = sunDay(dayStart(d.time[i]));
       rows += `<tr><td colspan="10" class="l" style="color:var(--grey);font-size:10.5px;padding-bottom:5px">  ${esc(wmo(d.weather_code[i])[0].toUpperCase())} · SUN ${di.polar ? (di.polar === 'day' ? 'UP 24H' : 'DOWN 24H') : hm(di.rise) + '-' + hm(di.set) + ' ' + durT(di.daylightMin)}</td></tr>`;
     }
   }
@@ -671,7 +764,8 @@ function renderPos(di, pos, now){
     const diff = ((pos.az - S.heading + 540) % 360) - 180, a = Math.abs(Math.round(diff));
     txt = a <= 8 ? 'SUN DEAD AHEAD' : a >= 172 ? 'SUN BEHIND YOU' : `TURN ${a}° ${diff > 0 ? 'RIGHT' : 'LEFT'} TO FACE SUN`;
     txt += ' · HDG ' + f0(S.heading) + '° ' + cardinal(S.heading);
-  } else txt = up ? `SUN ${CARD_LONG[cardinal(pos.az)].toUpperCase()}, ${f0(pos.alt)}° UP` : `SUN BELOW HORIZON (${cardinal(pos.az)})`;
+  } else if (S.view !== 'here') txt = `SKY AS SEEN FROM ${(S.place ? S.place.town : 'THIS LOCATION').toUpperCase()} · ` + (up ? `SUN ${cardinal(pos.az)}, ${f0(pos.alt)}° UP` : `SUN BELOW HORIZON (${cardinal(pos.az)})`);
+  else txt = up ? `SUN ${CARD_LONG[cardinal(pos.az)].toUpperCase()}, ${f0(pos.alt)}° UP` : `SUN BELOW HORIZON (${cardinal(pos.az)})`;
   $('facing').textContent = txt;
 }
 let smooth = null, rafP = false;
@@ -682,7 +776,7 @@ function onOrient(ev){
   if (h == null) return;
   smooth = smooth == null ? h : (smooth + ((((h - smooth + 540) % 360) - 180))*0.25 + 360) % 360;
   S.heading = smooth;
-  if (!rafP){ rafP = true; requestAnimationFrame(() => { rafP = false; if (S.coords){ const now = new Date(); renderPos(dayInfo(now, S.coords.lat, S.coords.lon), sunPos(now, S.coords.lat, S.coords.lon), now); } }); }
+  if (!rafP){ rafP = true; requestAnimationFrame(() => { rafP = false; if (S.coords){ const now = new Date(); renderPos(sunDay(dayStart(locDate())), sunPos(now, S.coords.lat, S.coords.lon), now); } }); }
 }
 async function toggleCompass(){
   const btn = $('compassBtn');
@@ -705,13 +799,15 @@ async function toggleCompass(){
 /* ---------- header, ticker, status ---------- */
 const fmtC = (v, p, n) => `${Math.abs(v).toFixed(4)}${v >= 0 ? p : n}`;
 function renderHeader(){
+  tickClock();
   const pl = S.place;
   $('place').textContent = pl ? pl.town.toUpperCase() : (S.coords ? 'CURRENT POSITION' : 'LOCATING');
+  $('place').className = S.view === 'here' ? '' : 'remote';
   $('flag').textContent = pl ? flagFor(pl.cc, pl.sub) : '';
   $('flag').title = pl ? (pl.country || pl.cc) : '';
   if (S.coords){
     const a = altitude();
-    $('where').textContent = `${fmtC(S.coords.lat,'N','S')} ${fmtC(S.coords.lon,'E','W')}` + (a ? ` · ALT ${nf.format(Math.round(a.m))}M` : '');
+    $('where').textContent = (S.view === 'here' ? '◎ GPS · ' : '★ FAV · ') + `${fmtC(S.coords.lat,'N','S')} ${fmtC(S.coords.lon,'E','W')}` + (a ? ` · ALT ${nf.format(Math.round(a.m))}M` : '');
   }
   const cc = pl ? (pl.sub && /^GB-(ENG|SCT|WLS)$/.test(pl.sub) ? pl.sub.slice(3) : pl.cc) : '';
   $('prompt').innerHTML = esc(((pl ? pl.town : 'LOCAL') + (cc ? ' ' + cc : '')).toUpperCase()) + ' WX <i>GO</i>';
@@ -730,7 +826,7 @@ function renderTicker(){
   const c = wx.current, d = wx.daily, h = wx.hourly, ix = idx();
   const prev = ix.hi >= 24 ? h.temperature_2m[ix.hi - 24] : null, ch = prev == null ? null : c.temperature_2m - prev;
   const p3 = ix.hi >= 3 ? h.pressure_msl[ix.hi] - h.pressure_msl[ix.hi - 3] : null;
-  const di = dayInfo(new Date(), S.coords.lat, S.coords.lon), il = moonIllum(new Date());
+  const di = sunDay(dayStart(locDate())), il = moonIllum(new Date());
   const total = ix.hours.reduce((a,i) => a + (h.precipitation[i] || 0), 0);
   const items = [
     ['TEMP', f1(c.temperature_2m), ch, 1],
@@ -740,13 +836,14 @@ function renderTicker(){
     ['PRES', f1(c.pressure_msl), p3, 0.3], ['RH', f0(c.relative_humidity_2m) + '%'],
     ['PRECIP', mm(total) + 'MM'], ['RISE', hm(di.rise)], ['SET', hm(di.set)], ['MOON', Math.round(il.fraction*100) + '%']
   ];
+  items.unshift([S.view === 'here' ? 'HERE' : '★', (S.place ? S.place.town : '').toUpperCase()]);
   if (d.time[ix.di+1]) items.push(['TMRW', `${f0(d.temperature_2m_max[ix.di+1])}/${f0(d.temperature_2m_min[ix.di+1])} ${SHORT[wmo(d.weather_code[ix.di+1])[1]]}`]);
   const one = items.map(([k, v, chg, eps]) => `<span>${k}<b>${esc(v)}</b>${chg != null ? `<em class="${cls(chg, eps)}" style="font-style:normal">${arr(chg, eps)}${esc(sgn(chg))}</em>` : ''}</span>`).join('');
   $('ticker').innerHTML = one + one;
   const secs = Math.max(30, items.length * 4.5);
   $('ticker').style.animationDuration = secs + 's';
 }
-function renderAll(){ renderHeader(); renderQuote(); renderIntraday(); renderAstro(); renderOutlook(); renderTicker(); }
+function renderAll(){ renderHeader(); renderTabs(); renderQuote(); renderIntraday(); renderAstro(); renderOutlook(); renderTicker(); renderList(); }
 function message(title, body, retry){
   const m = $('msg');
   if (!title){ m.hidden = true; m.innerHTML = ''; return; }
@@ -771,13 +868,24 @@ async function refresh(){
   if (S.busy) return;
   S.busy = true; $('goBtn').classList.add('busy'); renderStatus();
   try {
-    const c = await locate();
-    const moved = !S.coords || Math.hypot(c.lat - S.coords.lat, c.lon - S.coords.lon) > 0.01;
-    S.coords = c; if (moved) S.place = null;
-    renderHeader(); renderAstro();
-    const [wx, place] = await Promise.all([getWeather(c.lat, c.lon), (moved || !S.place) ? getPlace(c.lat, c.lon) : Promise.resolve(S.place)]);
-    S.wx = wx; S.place = place || S.place; S.fetchedAt = Date.now(); S.error = null;
-    store.set('tlast', {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt});
+    const view = S.view;
+    refreshList();
+    if (view === 'here'){
+      const c = await locate();
+      if (S.view !== view) return;
+      const moved = !S.coords || Math.hypot(c.lat - S.coords.lat, c.lon - S.coords.lon) > 0.01;
+      S.coords = c; if (moved) S.place = null;
+      renderHeader(); if (S.wx) renderAstro();
+      const [wx, place] = await Promise.all([getWeather(c.lat, c.lon), (moved || !S.place) ? getPlace(c.lat, c.lon) : Promise.resolve(S.place)]);
+      if (S.view !== view) return;
+      S.wx = wx; S.place = place || S.place;
+    } else {
+      const wx = await getWeather(S.coords.lat, S.coords.lon);
+      if (S.view !== view) return;
+      S.wx = wx;
+    }
+    S.fetchedAt = Date.now(); S.error = null;
+    saveView();
     message(null);
   } catch(err){
     S.error = err;
@@ -787,25 +895,203 @@ async function refresh(){
     else message('FEED ERROR.', 'Weather data did not load. Check your connection.' + (S.wx ? ' Showing last data.' : ''), true);
   } finally {
     S.busy = false; $('goBtn').classList.remove('busy');
-    if (S.wx) renderAll(); else { renderHeader(); renderAstro(); }
+    if (S.wx) renderAll(); else { renderHeader(); renderTabs(); renderList(); }
     renderStatus();
   }
 }
 
 /* ---------- boot ---------- */
 function tickClock(){
-  const now = new Date();
-  $('clock').textContent = t24s.format(now);
+  $('clock').textContent = hms(new Date());
+  const tz = S.wx && S.wx.timezone ? S.wx.timezone : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'LOCAL');
+  $('tz').textContent = tz.split('/').pop().replace(/_/g,' ').toUpperCase();
 }
-try { $('tz').textContent = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'LOCAL').split('/').pop().replace(/_/g,' ').toUpperCase(); } catch(e){}
 $('goBtn').onclick = () => refresh();
 $('compassBtn').onclick = () => toggleCompass();
 document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const el = $(b.dataset.jump); if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); });
-const last = store.get('tlast');
-if (last && last.coords && last.wx && last.wx.hourly){
-  Object.assign(S, {coords: last.coords, place: last.place && typeof last.place === 'object' ? last.place : null, wx: last.wx, fetchedAt: last.fetchedAt});
-  renderAll();
+/* ---------- favourites / watchlist ---------- */
+S.favs = (store.get('tfavs') || []).filter(f => f && isFinite(f.lat) && isFinite(f.lon)).slice(0, MAX_FAVS);
+const SUBS = {England:'GB-ENG', Scotland:'GB-SCT', Wales:'GB-WLS', 'Northern Ireland':'GB-NIR'};
+const favPlace = f => ({town: f.name, cc: f.cc || '', sub: f.sub || '', country: f.country || ''});
+function saveFavs(){ store.set('tfavs', S.favs); }
+function saveView(){
+  S.views[S.view] = {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt};
+  store.set('tviews', S.views); store.set('tview', S.view);
 }
+function useView(id){
+  if (S.view === id) return;
+  S.views[S.view] = {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt};
+  if (S.compassOn) toggleCompass();
+  S.view = id; store.set('tview', id);
+  const cached = S.views[id];
+  if (id === 'here'){
+    Object.assign(S, cached ? {coords: cached.coords, place: cached.place, wx: cached.wx, fetchedAt: cached.fetchedAt} : {coords:null, place:null, wx:null, fetchedAt:0});
+  } else {
+    const f = S.favs.find(x => x.id === id); if (!f){ useView('here'); return; }
+    const fresh = cached && cached.wx && Date.now() - cached.fetchedAt < 10*60*1000;
+    Object.assign(S, {coords: {lat: f.lat, lon: f.lon}, place: favPlace(f), wx: cached ? cached.wx : null, fetchedAt: cached ? cached.fetchedAt : 0});
+    if (fresh){ renderAll(); $('compassRow').hidden = true; window.scrollTo({top:0}); return; }
+  }
+  $('compassRow').hidden = id !== 'here';
+  S.error = null; message(null);
+  if (S.wx) renderAll(); else { clearPanels(); renderHeader(); renderTabs(); renderList(); }
+  window.scrollTo({top:0});
+  S.busy = false; refresh();
+}
+function clearPanels(){
+  $('last').innerHTML = '--.-<small>°C</small>'; $('chg').innerHTML = '--<span>VS 24H AGO</span>'; $('chg').className = 'chg';
+  ['kv','candles','hrTbl','sunKv','elev','moonKv','dTbl','posKv','radar'].forEach(id => $(id).innerHTML = '');
+  $('cond').textContent = 'LOADING…'; $('feels').textContent = ''; $('hrSum').textContent = '--';
+  $('ticker').innerHTML = '<span>LOADING <b>' + esc((S.place ? S.place.town : '').toUpperCase()) + '</b></span>';
+}
+function renderTabs(){
+  const tabs = [{id:'here', label:'◎ Here'}].concat(S.favs.map(f => ({id: f.id, label: f.name})));
+  $('tabs').innerHTML = tabs.map(t => `<button type="button" data-view="${esc(t.id)}" aria-pressed="${S.view === t.id}">${esc(t.label)}</button>`).join('')
+    + `<button type="button" class="add" id="addTab" ${S.favs.length >= MAX_FAVS ? 'disabled' : ''}>+ Add ${S.favs.length}/${MAX_FAVS}</button>`;
+  $('tabs').querySelectorAll('[data-view]').forEach(b => b.onclick = () => useView(b.dataset.view));
+  $('addTab').onclick = openAdd;
+  const sel = $('tabs').querySelector('[aria-pressed="true"]');
+  if (sel){ const t = $('tabs'); if (sel.offsetLeft < t.scrollLeft || sel.offsetLeft + sel.offsetWidth > t.scrollLeft + t.clientWidth) t.scrollLeft = Math.max(0, sel.offsetLeft - 8); }
+}
+async function refreshList(){
+  if (!S.favs.length){ renderList(); return; }
+  try {
+    const q = new URLSearchParams({
+      latitude: S.favs.map(f => f.lat.toFixed(4)).join(','), longitude: S.favs.map(f => f.lon.toFixed(4)).join(','),
+      timezone: 'auto', forecast_days: '1', past_days: '1',
+      current: 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m',
+      hourly: 'temperature_2m', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    });
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+    if (!r.ok) throw new Error('list ' + r.status);
+    let j = await r.json(); if (!Array.isArray(j)) j = [j];
+    S.favs.forEach((f, i) => { if (j[i]) S.list[f.id] = j[i]; });
+    S.listAt = Date.now();
+  } catch(e){ /* keep the last values */ }
+  renderList();
+}
+function quoteOf(w){
+  if (!w || !w.current) return null;
+  const c = w.current, h = w.hourly, d = w.daily, key = (c.time || '').slice(0,13);
+  const hi = h ? h.time.findIndex(t => t.slice(0,13) === key) : -1;
+  const di = d ? Math.max(0, d.time.indexOf((c.time || '').slice(0,10))) : 0;
+  const prev = hi >= 24 ? h.temperature_2m[hi-24] : null;
+  return { t: c.temperature_2m, ch: prev == null ? null : c.temperature_2m - prev, code: c.weather_code,
+    ws: c.wind_speed_10m, wd: c.wind_direction_10m, hi: d ? d.temperature_2m_max[di] : null, lo: d ? d.temperature_2m_min[di] : null,
+    pop: d && d.precipitation_probability_max ? d.precipitation_probability_max[di] : null };
+}
+function renderList(){
+  const here = S.view === 'here' ? {wx: S.wx, place: S.place} : (S.views.here || {});
+  const rows = [{id:'here', name: '◎ ' + (here.place ? here.place.town : 'Here'), w: here.wx}]
+    .concat(S.favs.map(f => ({id: f.id, name: f.name, cc: f.cc, w: S.view === f.id && S.wx ? S.wx : S.list[f.id], fav: true})));
+  let html = `<thead><tr><th>LOCATION</th><th>LAST</th><th>CHG</th><th>HI</th><th>LO</th><th class="l">WX</th><th>POP</th><th>WIND</th>${S.editing ? '<th></th>' : ''}</tr></thead><tbody>`;
+  rows.forEach(r => {
+    const q = quoteOf(r.w);
+    html += `<tr data-view="${esc(r.id)}" class="${S.view === r.id ? 'sel' : ''}">
+      <td class="nm">${esc(r.name.toUpperCase())}${r.cc ? ' <span class="g">' + esc(r.cc) + '</span>' : ''}</td>
+      <td>${q ? esc(f1(q.t)) : '--'}</td><td class="${q ? cls(q.ch) : 'g'}">${q ? arr(q.ch) + esc(sgn(q.ch)) : '--'}</td>
+      <td>${q ? esc(f0(q.hi)) : '--'}</td><td>${q ? esc(f0(q.lo)) : '--'}</td>
+      <td class="l">${q ? SHORT[wmo(q.code)[1]] : '--'}</td><td>${q && q.pop != null ? q.pop + '%' : '--'}</td>
+      <td>${q ? esc(f0(q.ws)) + ' ' + (q.ws >= 2 ? cardinal(q.wd) : 'CLM') : '--'}</td>
+      ${S.editing ? `<td>${r.fav ? `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">✕</button>` : ''}</td>` : ''}</tr>`;
+  });
+  if (!S.favs.length) html += `<tr><td colspan="${S.editing ? 9 : 8}" class="l g" style="white-space:normal;padding:8px 3px">NO FAVOURITES YET. TAP <span class="up">+ ADD</span> ABOVE TO TRACK UP TO 5 MORE LOCATIONS.</td></tr>`;
+  $('wlTbl').innerHTML = html + '</tbody>';
+  $('wlTbl').querySelectorAll('tr[data-view]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rm]')) return; useView(tr.dataset.view); });
+  $('wlTbl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => removeFav(b.dataset.rm));
+  $('listAsof').textContent = S.listAt ? hm(new Date(S.listAt)) : '';
+  $('editBtn').hidden = !S.favs.length && !S.editing;
+}
+function removeFav(id){
+  S.favs = S.favs.filter(f => f.id !== id); delete S.list[id]; delete S.views[id];
+  saveFavs(); store.set('tviews', S.views);
+  if (S.view === id) useView('here'); else { renderTabs(); renderList(); }
+  if (!S.favs.length){ S.editing = false; $('editBtn').classList.remove('on'); $('editBtn').setAttribute('aria-pressed','false'); $('editBtn').textContent = 'Edit'; renderList(); }
+}
+function addFav(f){
+  if (S.favs.length >= MAX_FAVS) return 'full';
+  if (S.favs.some(x => Math.hypot(x.lat - f.lat, x.lon - f.lon) < 0.02)) return 'dupe';
+  S.favs.push(f); saveFavs(); renderTabs(); renderList(); refreshList(); return 'ok';
+}
+/* add box */
+let searchTimer = null, searchSeq = 0, lastResults = [];
+function openAdd(){
+  $('addbox').hidden = false; $('favCount').textContent = `${S.favs.length}/${MAX_FAVS}`;
+  const here = S.view === 'here' ? S : (S.views.here || {});
+  $('saveHere').hidden = !(here.place && here.coords);
+  $('q').value = ''; $('results').innerHTML = '<div class="info">TYPE AT LEAST 2 LETTERS. RESULTS SHOW BELOW.</div>';
+  $('q').focus();
+}
+function closeAdd(){ $('addbox').hidden = true; }
+function addMsg(t){ $('results').insertAdjacentHTML('afterbegin', `<div class="info y">${esc(t)}</div>`); }
+async function search(q){
+  const seq = ++searchSeq;
+  $('results').innerHTML = '<div class="info"><span class="blink">SEARCHING…</span></div>';
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({name: q, count: '6', language: 'en', format: 'json'}));
+    if (!r.ok) throw new Error('geo ' + r.status);
+    const j = await r.json(); if (seq !== searchSeq) return;
+    lastResults = (j.results || []).filter(x => isFinite(x.latitude) && isFinite(x.longitude));
+    if (!lastResults.length){ $('results').innerHTML = `<div class="info">NO MATCH FOR "${esc(q.toUpperCase())}". CHECK THE SPELLING.</div>`; return; }
+    $('results').innerHTML = lastResults.map((x, i) => {
+      const have = S.favs.some(f => Math.hypot(f.lat - x.latitude, f.lon - x.longitude) < 0.02);
+      const sub = [x.admin1, x.country].filter(Boolean).join(', ');
+      return `<button type="button" data-i="${i}" ${have || S.favs.length >= MAX_FAVS ? 'disabled' : ''}>
+        <b>${esc(x.name)} ${esc(flagFor((x.country_code || '').toUpperCase(), SUBS[x.admin1] || ''))}</b>
+        <span>${esc(sub.toUpperCase())} · ${esc(fmtC(x.latitude,'N','S'))} ${esc(fmtC(x.longitude,'E','W'))}</span>
+        <i>${have ? 'ADDED' : S.favs.length >= MAX_FAVS ? 'FULL' : '+ ADD'}</i></button>`;
+    }).join('');
+    $('results').querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+      const x = lastResults[+b.dataset.i];
+      const res = addFav({id: 'g' + (x.id || (x.latitude.toFixed(3) + '_' + x.longitude.toFixed(3))), name: x.name, lat: x.latitude, lon: x.longitude,
+        cc: (x.country_code || '').toUpperCase(), sub: SUBS[x.admin1] || '', country: x.country || ''});
+      afterAdd(res, x.name);
+    });
+  } catch(e){
+    if (seq === searchSeq) $('results').innerHTML = '<div class="info dn">SEARCH FAILED. CHECK YOUR CONNECTION AND TRY AGAIN.</div>';
+  }
+}
+function afterAdd(res, name){
+  if (res === 'ok'){ closeAdd(); message(null); const f = S.favs[S.favs.length - 1]; useView(f.id); }
+  else if (res === 'dupe') addMsg(name.toUpperCase() + ' IS ALREADY IN YOUR WATCHLIST.');
+  else addMsg('WATCHLIST FULL (5/5). REMOVE ONE WITH EDIT FIRST.');
+}
+$('q').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = $('q').value.trim();
+  if (q.length < 2){ searchSeq++; $('results').innerHTML = '<div class="info">TYPE AT LEAST 2 LETTERS. RESULTS SHOW BELOW.</div>'; return; }
+  searchTimer = setTimeout(() => search(q), 350);
+});
+$('q').addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); clearTimeout(searchTimer); const q = $('q').value.trim(); if (q.length >= 2) search(q); } if (ev.key === 'Escape') closeAdd(); });
+$('addClose').onclick = closeAdd;
+$('saveHere').onclick = () => {
+  const here = S.view === 'here' ? S : (S.views.here || {});
+  if (!here.place || !here.coords) return;
+  const res = addFav({id: 'p' + here.coords.lat.toFixed(3) + '_' + here.coords.lon.toFixed(3), name: here.place.town, lat: here.coords.lat, lon: here.coords.lon,
+    cc: here.place.cc || '', sub: here.place.sub || '', country: here.place.country || ''});
+  afterAdd(res, here.place.town);
+};
+$('editBtn').onclick = () => {
+  S.editing = !S.editing;
+  $('editBtn').classList.toggle('on', S.editing); $('editBtn').setAttribute('aria-pressed', String(S.editing));
+  $('editBtn').textContent = S.editing ? 'Done' : 'Edit';
+  renderList();
+};
+
+/* restore last session */
+S.views = store.get('tviews') || {};
+const legacy = store.get('tlast');
+if (!S.views.here && legacy && legacy.coords && legacy.wx) S.views.here = legacy;
+let startView = store.get('tview') || 'here';
+if (startView !== 'here' && !S.favs.some(f => f.id === startView)) startView = 'here';
+S.view = startView;
+{
+  const v = S.views[startView];
+  if (startView === 'here'){ if (v && v.coords && v.wx && v.wx.hourly) Object.assign(S, {coords: v.coords, place: v.place && typeof v.place === 'object' ? v.place : null, wx: v.wx, fetchedAt: v.fetchedAt}); }
+  else { const f = S.favs.find(x => x.id === startView); Object.assign(S, {coords: {lat: f.lat, lon: f.lon}, place: favPlace(f), wx: v && v.wx && v.wx.hourly ? v.wx : null, fetchedAt: v ? v.fetchedAt : 0}); }
+}
+$('compassRow').hidden = S.view !== 'here';
+if (S.wx) renderAll(); else { renderHeader(); renderTabs(); renderList(); }
 tickClock(); setInterval(tickClock, 1000);
 refresh();
 setInterval(() => { if (!document.hidden && S.coords){ renderAstro(); renderStatus(); } }, 30000);
