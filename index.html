@@ -20,7 +20,7 @@
 /* Layout: one phone-width column. A sky band whose colour follows the real sun, then sun, sky-chart and outlook panels. */
 :root{
   --bg:#edf1f5; --surface:#ffffff; --ink:#132235; --muted:#5a6a7e; --line:#d8e0e9;
-  --sun:#e8892b; --sun-soft:#f6c27a; --path:#b9c6d4; --moon-lit:#efe2b8; --moon-dark:#c3cdd9; --cool:#3f7fc4; --warm:#e0703a;
+  --sun:#e8892b; --sun-soft:#f6c27a; --path:#b9c6d4; --moon-lit:#efe2b8; --moon-dark:#c3cdd9; --cool:#3f7fc4; --warm:#e0703a; --sea:#1b8fa6;
   --sky1:#2a6ab3; --sky2:#5fa3e0;
   --f-display:"Familjen Grotesk","Avenir Next","Helvetica Neue",Arial,sans-serif;
   --f-body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -29,7 +29,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#0b121c; --surface:#131d2a; --ink:#e6ecf3; --muted:#8c9cb1; --line:#223245;
-    --sun:#f3a443; --sun-soft:#8a5a22; --path:#33465d; --moon-lit:#efe6c8; --moon-dark:#2a3a4f; --cool:#6ea6e6; --warm:#f08a55; color-scheme:dark; }
+    --sun:#f3a443; --sun-soft:#8a5a22; --path:#33465d; --moon-lit:#efe6c8; --moon-dark:#2a3a4f; --cool:#6ea6e6; --warm:#f08a55; --sea:#4cc0d6; color-scheme:dark; }
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -186,6 +186,36 @@ button:focus-visible{outline:2px solid var(--sun); outline-offset:2px}
 .day-wind .warrow{margin-top:2px}
 .hours-key{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); margin-top:8px}
 
+/* tides & waves */
+.sea-msg{margin:4px 0 2px; font-size:13.5px; color:var(--muted)}
+.tide-now{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.tide-now div:last-child{text-align:right}
+.tide-now span{display:block; font-size:12.5px; color:var(--muted)}
+.tide-now b{display:block; font:600 26px/1.15 var(--f-display); font-variant-numeric:tabular-nums; letter-spacing:-.3px}
+.tide-now em{font-style:normal; font-size:12.5px; font-weight:600; color:var(--sea)}
+.tide-chart{margin-top:8px}
+.tide-chart svg{display:block; width:100%; height:auto}
+.tide-list{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px}
+.tide-list div{background:var(--bg); border-radius:10px; padding:6px 4px; text-align:center; font-variant-numeric:tabular-nums}
+.tide-list div.past{opacity:.5}
+.tide-list span{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:600}
+.tide-list b{display:block; font:600 14.5px/1.25 var(--f-display)}
+.tide-list small{font-size:11.5px; color:var(--muted)}
+.wave-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:10px 8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line)}
+.wave-stats span{display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+.wave-stats b{font:600 15px/1.3 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap}
+.wave-stats b.wdir{display:flex; align-items:center; gap:4px}
+.wave-stats .warrow{width:14px; height:14px; color:var(--sea)}
+.wave-bars{display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin-top:12px}
+.wave-bars div{display:flex; flex-direction:column; align-items:center; gap:3px; font-variant-numeric:tabular-nums; padding:4px 0; border-radius:10px}
+.wave-bars div.past{opacity:.42}
+.wave-bars div.now{background:var(--bg); outline:1.5px solid var(--sea)}
+.wave-bars small{font:500 11px/1.2 var(--f-data)}
+.wave-bars span{width:18px; height:40px; display:flex; align-items:flex-end; border-radius:4px; background:var(--line); overflow:hidden}
+.wave-bars i{display:block; width:100%; background:var(--sea); border-radius:4px 4px 0 0}
+.wave-bars em{font-style:normal; font-size:11px; font-weight:600; color:var(--muted)}
+.sea-note{margin:10px 0 0; font-size:11.5px; color:var(--muted); line-height:1.45}
+
 footer{font-size:11.5px; color:var(--muted); text-align:center; line-height:1.6}
 footer a{color:inherit}
 .skeleton{opacity:.45}
@@ -225,6 +255,11 @@ footer a{color:inherit}
       <div class="stat"><span>Gusts</span><b id="gust">--</b></div>
       <div class="stat"><span>Pressure</span><b id="pres">--</b></div>
     </div>
+  </section>
+
+  <section class="panel" data-box="sea" aria-label="Tides and waves">
+    <div class="panel-h"><h2>Tides &amp; waves</h2><small id="seaWhere"></small></div>
+    <div id="seaBody"><p class="sea-msg">Finding the nearest sea…</p></div>
   </section>
 
   <section class="panel" data-box="hourly" aria-label="Today hour by hour">
@@ -302,7 +337,8 @@ const store = {
 };
 const S = {
   coords: null, place: null, wx: null, fetchedAt: 0,
-  heading: null, compassOn: false, busy: false
+  heading: null, compassOn: false, busy: false,
+  seaSpot: null, sea: null, seaErr: false, seaBusy: false
 };
 
 /* ---------- sun math (NOAA / Meeus approximations, accurate to a fraction of a degree) ---------- */
@@ -839,7 +875,184 @@ function renderHours(){
     box.scrollLeft = n ? Math.max(0, n.offsetLeft - box.offsetLeft - 16) : 0;
   }
 }
-function renderAll(){ renderHeader(); renderSun(); renderWeather(); }
+
+/* ---------- tides & waves (Open-Meteo marine model, nearest sea point) ---------- */
+const MARINE = 'https://marine-api.open-meteo.com/v1/marine?';
+const kmBetween = (a, b) => { const dLa = (b.lat-a.lat)*rad, dLo = (b.lon-a.lon)*rad;
+  const h = Math.sin(dLa/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLo/2)**2; return 12742*Math.asin(Math.min(1, Math.sqrt(h))); };
+const bearingTo = (a, b) => { const y = Math.sin((b.lon-a.lon)*rad)*Math.cos(b.lat*rad),
+  x = Math.cos(a.lat*rad)*Math.sin(b.lat*rad) - Math.sin(a.lat*rad)*Math.cos(b.lat*rad)*Math.cos((b.lon-a.lon)*rad);
+  return (Math.atan2(y, x)/rad + 360) % 360; };
+const moveBy = (p, km, deg) => { const d = km/6371, t = deg*rad, la = p.lat*rad, lo = p.lon*rad;
+  const la2 = Math.asin(Math.sin(la)*Math.cos(d) + Math.cos(la)*Math.sin(d)*Math.cos(t));
+  const lo2 = lo + Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(la), Math.cos(d) - Math.sin(la)*Math.sin(la2));
+  return {lat: la2/rad, lon: ((lo2/rad + 540) % 360) - 180}; };
+// search outward in rings until a sea grid cell answers; [distance km, points on the ring]
+const SEA_RINGS = [[[0,1],[10,8],[25,8]], [[45,12],[75,12]], [[110,16],[160,16],[220,16]], [[300,20],[400,20]]];
+async function findSea(c){
+  for (const ring of SEA_RINGS){
+    const pts = [];
+    for (const [km, n] of ring) for (let k = 0; k < n; k++) pts.push(km ? moveBy(c, km, k*360/n) : {lat: c.lat, lon: c.lon});
+    const q = new URLSearchParams({latitude: pts.map(p => p.lat.toFixed(3)).join(','), longitude: pts.map(p => p.lon.toFixed(3)).join(','), current: 'wave_height'});
+    const r = await fetch(MARINE + q);
+    if (!r.ok) throw new Error('marine ' + r.status);
+    let j = await r.json(); if (!Array.isArray(j)) j = [j];
+    let best = null;
+    for (const x of j){
+      if (!x || !x.current || x.current.wave_height == null) continue;
+      const p = {lat: x.latitude, lon: x.longitude}, km = kmBetween(c, p);
+      if (!best || km < best.km) best = {lat: p.lat, lon: p.lon, km};
+    }
+    if (best) return best;
+  }
+  return null;
+}
+async function loadSea(){
+  const c = S.coords; if (!c || S.seaBusy) return;
+  S.seaBusy = true;
+  try {
+    let spot = S.seaSpot;
+    if (!spot || kmBetween(c, spot.from) > 5){
+      const saved = store.get('seaSpot');
+      if (saved && saved.from && kmBetween(c, saved.from) <= 5) spot = saved;
+      else {
+        const pt = await findSea(c);
+        spot = {from: {lat: c.lat, lon: c.lon}, pt, name: null};
+        if (pt){ const pl = await getPlace(pt.lat, pt.lon); spot.name = pl ? pl.town : null; }
+        store.set('seaSpot', spot);
+      }
+      S.seaSpot = spot;
+    }
+    if (spot.pt){
+      const q = new URLSearchParams({
+        latitude: spot.pt.lat.toFixed(3), longitude: spot.pt.lon.toFixed(3),
+        timezone: (S.wx && S.wx.timezone) || 'auto', past_days: '1', forecast_days: '2',
+        current: 'wave_height,wave_direction,wave_period,swell_wave_height,sea_surface_temperature,sea_level_height_msl',
+        hourly: 'wave_height,wave_direction,wave_period,sea_level_height_msl'
+      });
+      const r = await fetch(MARINE + q);
+      if (!r.ok) throw new Error('marine ' + r.status);
+      S.sea = {data: await r.json(), at: Date.now(), pt: spot.pt};
+      store.set('sea', S.sea);
+    }
+    S.seaErr = false;
+  } catch(e){ S.seaErr = true; }
+  finally { S.seaBusy = false; }
+  renderSea();
+}
+const lvl = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' m';
+const inStr = ms => { const m = Math.max(0, Math.round(ms/6e4)); return m < 60 ? m + ' min' : Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0') + ' min'; };
+// highs and lows, refined between the hourly points with a parabola
+function tideTurns(times, v){
+  const out = [];
+  for (let i = 1; i < v.length - 1; i++){
+    const a = v[i-1], b = v[i], c = v[i+1];
+    if (a == null || b == null || c == null) continue;
+    const high = b >= a && b > c, low = b <= a && b < c;
+    if (!high && !low) continue;
+    const den = a - 2*b + c, off = den ? Math.max(-0.5, Math.min(0.5, 0.5*(a - c)/den)) : 0;
+    out.push({high, t: times[i] + off*36e5, v: b - 0.25*(a - c)*off});
+  }
+  return out;
+}
+function renderSea(){
+  const box = $('seaBody'); if (!box) return;
+  const spot = S.seaSpot, sea = S.sea && spot && spot.pt && S.sea.pt && kmBetween(S.sea.pt, spot.pt) < 1 ? S.sea.data : null;
+  if (spot && !spot.pt){
+    $('seaWhere').textContent = '';
+    box.innerHTML = '<p class="sea-msg">There is no sea within 400 km of you, so there are no tides or waves to show.</p>';
+    return;
+  }
+  if (spot && spot.pt){
+    const dir = spot.pt.km < 3 ? 'right here' : Math.round(spot.pt.km) + ' km ' + cardinal(bearingTo(spot.from, spot.pt));
+    $('seaWhere').textContent = (spot.name ? spot.name + ' · ' : '') + dir;
+  }
+  if (!sea){
+    box.innerHTML = `<p class="sea-msg">${S.seaErr ? 'Could not load tides and waves. Tap refresh at the top to try again.' : 'Finding the nearest sea…'}</p>`;
+    return;
+  }
+  const h = sea.hourly || {}, cur = sea.current || {};
+  const times = (h.time || []).map(t => +new Date(t + ':00'));
+  const now = Date.now();
+  const day = (cur.time || new Date().toISOString()).slice(0,10);
+  const d0 = +new Date(day + 'T00:00:00'), d1 = d0 + dayMs;
+  let html = '';
+
+  // ---- tide ----
+  const lv = h.sea_level_height_msl || [];
+  const haveTide = lv.filter(v => v != null).length > 12;
+  if (haveTide){
+    const turns = tideTurns(times, lv);
+    const at = t => { for (let i = 0; i < times.length - 1; i++) if (t >= times[i] && t <= times[i+1] && lv[i] != null && lv[i+1] != null) return lv[i] + (lv[i+1]-lv[i])*(t-times[i])/(times[i+1]-times[i]); return null; };
+    const nowV = at(now);
+    const next = turns.find(x => x.t > now);
+    const rising = next ? next.high : null;
+    html += `<div class="tide-now">
+      <div><span>Tide now</span><b>${nowV != null ? lvl(nowV) : '--'}</b><em>${rising == null ? '' : rising ? '↑ Rising' : '↓ Falling'}</em></div>
+      ${next ? `<div><span>Next ${next.high ? 'high' : 'low'} tide</span><b>${esc(tStr(new Date(next.t)))}</b><em>in ${inStr(next.t - now)}</em></div>` : ''}
+    </div>`;
+    // chart of today
+    const idx = []; times.forEach((t, i) => { if (t >= d0 && t <= d1 && lv[i] != null) idx.push(i); });
+    if (idx.length > 3){
+      const W_ = 340, H_ = 150, top = 24, bot = 24, padL = 4, padR = 4;
+      const todays = turns.filter(x => x.t >= d0 && x.t < d1);
+      const vals = idx.map(i => lv[i]).concat(todays.map(x => x.v));
+      let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(0.15, (hi - lo)*0.12); lo -= pad; hi += pad;
+      const X = t => padL + (t - d0)/dayMs*(W_-padL-padR), Y = v => top + (hi - v)/(hi - lo)*(H_-top-bot);
+      const P = idx.map(i => [X(times[i]), Y(lv[i])]);
+      let path = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+      for (let k = 0; k < P.length - 1; k++){   // Catmull-Rom → Bézier for a smooth curve
+        const p0 = P[k-1] || P[k], p1 = P[k], p2 = P[k+1], p3 = P[k+2] || p2;
+        path += `C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      const base = H_ - bot + 2;
+      const ticks = [6,12,18].map(hr => { const x = X(d0 + hr*36e5);
+        return `<line x1="${x}" x2="${x}" y1="${top-6}" y2="${base}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${x}" y="${H_-6}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(tFmt.format(new Date(d0 + hr*36e5)).replace(':00',''))}</text>`; }).join('');
+      const marks = todays.map(x => { const cx = X(x.t), cy = Y(x.v), ax = Math.max(22, Math.min(W_-22, cx));
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--sea)" stroke-width="2"/>
+          <text x="${ax.toFixed(1)}" y="${(x.high ? cy - 8 : cy + 15).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${esc(tStr(new Date(x.t)))}</text>`; }).join('');
+      const msl = (0 > lo && 0 < hi) ? `<line x1="0" x2="${W_}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--muted)" stroke-width="1" stroke-opacity=".5"/><text x="${W_-3}" y="${Y(0)-4}" text-anchor="end" font-size="9.5" fill="var(--muted)" letter-spacing=".06em" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round" paint-order="stroke">MEAN SEA LEVEL</text>` : '';
+      const nowM = (now >= d0 && now < d1 && nowV != null) ? `<line x1="${X(now)}" x2="${X(now)}" y1="${top-6}" y2="${base}" stroke="var(--sea)" stroke-width="1.2" stroke-opacity=".6"/><circle cx="${X(now)}" cy="${Y(nowV)}" r="9" fill="var(--sea)" fill-opacity=".2"/><circle cx="${X(now)}" cy="${Y(nowV)}" r="5" fill="var(--sea)" stroke="var(--surface)" stroke-width="1.5"/>` : '';
+      html += `<div class="tide-chart"><svg viewBox="0 0 ${W_} ${H_}" role="img" aria-label="Tide height through today">
+        <defs><linearGradient id="seafill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sea)" stop-opacity=".38"/><stop offset="1" stop-color="var(--sea)" stop-opacity=".05"/></linearGradient></defs>
+        ${ticks}${msl}
+        <path d="${path}L${P[P.length-1][0].toFixed(1)} ${base}L${P[0][0].toFixed(1)} ${base}Z" fill="url(#seafill)"/>
+        <path d="${path}" fill="none" stroke="var(--sea)" stroke-width="2.2"/>
+        ${marks}${nowM}
+      </svg></div>`;
+      if (todays.length) html += `<div class="tide-list" style="grid-template-columns:repeat(${todays.length},1fr)">${todays.map(x => `<div class="${x.t < now ? 'past' : ''}"><span>${x.high ? 'High' : 'Low'}</span><b>${esc(tStr(new Date(x.t)))}</b><small>${lvl(x.v)}</small></div>`).join('')}</div>`;
+    }
+  } else {
+    html += '<p class="sea-msg">No tide forecast for this stretch of sea.</p>';
+  }
+
+  // ---- waves ----
+  const wh = h.wave_height || [];
+  const todayIdx = []; times.forEach((t, i) => { if (t >= d0 && t < d1 && wh[i] != null) todayIdx.push(i); });
+  const maxW = todayIdx.length ? Math.max(...todayIdx.map(i => wh[i])) : null;
+  const m1 = v => v == null ? '--' : v.toFixed(1) + ' m';
+  html += `<div class="wave-stats">
+    <div><span>Waves</span><b>${m1(cur.wave_height)}</b></div>
+    <div><span>Period</span><b>${cur.wave_period != null ? Math.round(cur.wave_period) + ' s' : '--'}</b></div>
+    <div><span>From</span><b class="wdir">${cur.wave_direction != null ? windArrow(cur.wave_direction) + cardinal(cur.wave_direction) : '--'}</b></div>
+    <div><span>Swell</span><b>${m1(cur.swell_wave_height)}</b></div>
+    <div><span>Highest today</span><b>${m1(maxW)}</b></div>
+    <div><span>Sea temp</span><b>${cur.sea_surface_temperature != null ? cur.sea_surface_temperature.toFixed(1) + '°C' : '--'}</b></div>
+  </div>`;
+  const cols = [];
+  for (let hr = 0; hr < 24; hr += 3){ const t = d0 + hr*36e5, i = times.indexOf(t); if (i >= 0 && wh[i] != null) cols.push({t, v: wh[i], i}); }
+  if (cols.length){
+    const top = Math.max(1, ...cols.map(c => c.v));
+    html += `<div class="wave-bars" aria-label="Wave height every 3 hours today">${cols.map(c => {
+      const nowCol = now >= c.t && now < c.t + 3*36e5;
+      return `<div class="${c.t + 3*36e5 <= now ? 'past' : ''}${nowCol ? ' now' : ''}"><small>${c.v.toFixed(1)}</small><span><i style="height:${Math.max(4, c.v/top*100).toFixed(0)}%"></i></span><em>${esc(nowCol ? 'Now' : tFmt.format(new Date(c.t)).replace(':00','').replace(/\s/g,''))}</em></div>`; }).join('')}</div>
+      <div class="hours-key"><span>Wave height in metres, every 3 hours</span></div>`;
+  }
+  html += '<p class="sea-note">Model forecast for the nearest open-sea point. Times and heights at your local beach or harbour can differ. Not for navigation.</p>';
+  box.innerHTML = html;
+}
+
+function renderAll(){ renderHeader(); renderSun(); renderWeather(); renderSea(); }
 
 async function refresh(){
   if (S.busy) return;
@@ -855,6 +1068,7 @@ async function refresh(){
     store.set('last', {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt});
     notice(null);
     renderAll();
+    loadSea();
   } catch(err){
     if (err && err.code === 1){
       notice('Location is turned off for Sunward',
@@ -892,6 +1106,7 @@ $('refresh').onclick = () => refresh();
 const BOXES = [
   {id:'page',    name:'Page',                 note:'Background behind the boxes, and the header and footer text'},
   {id:'hero',    name:'Current conditions',   note:'Default background follows the sun'},
+  {id:'sea',     name:'Tides & waves'},
   {id:'hourly',  name:'Today, hour by hour'},
   {id:'sun',     name:'Sunrise, sunset & moon'},
   {id:'outlook', name:'3-day outlook'},
@@ -998,8 +1213,9 @@ if (last && last.coords && last.wx){
   Object.assign(S, {coords: last.coords, place: (last.place && typeof last.place === 'object') ? last.place : null, wx: last.wx, fetchedAt: last.fetchedAt});
   renderAll();
 }
+{ const ss = store.get('seaSpot'), sd = store.get('sea'); if (ss) S.seaSpot = ss; if (sd && sd.data) S.sea = sd; renderSea(); }
 refresh();
-setInterval(() => { if (!document.hidden && S.coords){ renderSun(); renderHeader(); } }, 30000);
+setInterval(() => { if (!document.hidden && S.coords){ renderSun(); renderHeader(); renderSea(); } }, 30000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden){ renderSun(); if (Date.now() - S.fetchedAt > 10*60*1000) refresh(); }
 });
