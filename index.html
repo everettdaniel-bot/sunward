@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sunward</title>
-<meta name="description" content="Weather, sunrise, sunset and the sun's position wherever you are.">
+<meta name="description" content="Weather, tides, sunrise, sunset and the sun's position in Birdham, West Sussex.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -226,7 +226,7 @@ footer a{color:inherit}
 <main>
   <header class="top">
     <div class="place">
-      <h1><span id="place">Locating…</span> <span class="flag" id="flag"></span></h1>
+      <h1><span id="place">Birdham</span> <span class="flag" id="flag"></span></h1>
       <p class="where" id="where">&nbsp;</p>
       <p id="updated">Finding your position</p>
     </div>
@@ -767,14 +767,10 @@ async function toggleCompass(){
 }
 
 /* ---------- data ---------- */
-function locate(){
-  return new Promise((res, rej) => {
-    if (!('geolocation' in navigator)) return rej({code: 0});
-    navigator.geolocation.getCurrentPosition(
-      p => res({lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, gpsAlt: p.coords.altitude, gpsAltAcc: p.coords.altitudeAccuracy}),
-      rej, {enableHighAccuracy: true, timeout: 20000, maximumAge: 60000});
-  });
-}
+// Sunward is fixed on Birdham, West Sussex: it never asks the phone where it is.
+const HOME = {lat: 50.7970, lon: -0.8330, acc: null, gpsAlt: null, gpsAltAcc: null};
+const HOME_PLACE = {town: 'Birdham', cc: 'GB', sub: 'GB-ENG', country: 'United Kingdom'};
+function locate(){ return Promise.resolve({...HOME}); }
 async function getWeather(lat, lon){
   const q = new URLSearchParams({
     latitude: lat.toFixed(4), longitude: lon.toFixed(4), timezone: 'auto', forecast_days: '4',
@@ -812,7 +808,7 @@ function flagFor(cc, sub){
 const fmtCoord = (v, pos, neg) => `${Math.abs(v).toFixed(4)}° ${v >= 0 ? pos : neg}`;
 function renderHeader(){
   const pl = S.place;
-  $('place').textContent = pl ? pl.town : (S.coords ? 'Your location' : 'Locating…');
+  $('place').textContent = pl ? pl.town : HOME_PLACE.town;
   const f = pl ? flagFor(pl.cc, pl.sub) : '';
   $('flag').textContent = f;
   $('flag').title = pl ? (pl.country || pl.cc) : '';
@@ -1063,7 +1059,7 @@ async function refresh(){
     S.coords = c;
     if (moved) S.place = null;
     renderHeader(); renderSun(); renderAltitude();
-    const [wx, place] = await Promise.all([getWeather(c.lat, c.lon), moved || !S.place ? getPlace(c.lat, c.lon) : Promise.resolve(S.place)]);
+    const [wx, place] = await Promise.all([getWeather(c.lat, c.lon), Promise.resolve(HOME_PLACE)]);
     S.wx = wx; S.place = place || S.place; S.fetchedAt = Date.now();
     store.set('last', {coords: S.coords, place: S.place, wx: S.wx, fetchedAt: S.fetchedAt});
     notice(null);
@@ -1209,7 +1205,8 @@ applyTheme();
 $('compassBtn').onclick = () => toggleCompass();
 
 const last = store.get('last');
-if (last && last.coords && last.wx){
+// only reuse saved weather if it was for Birdham, not an old GPS position
+if (last && last.coords && last.wx && Math.hypot(last.coords.lat - HOME.lat, last.coords.lon - HOME.lon) < 0.01){
   Object.assign(S, {coords: last.coords, place: (last.place && typeof last.place === 'object') ? last.place : null, wx: last.wx, fetchedAt: last.fetchedAt});
   renderAll();
 }
