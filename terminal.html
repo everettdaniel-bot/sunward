@@ -19,7 +19,7 @@
 <style>
 /* Layout: one dense column of numbered terminal panels; fixed function-key bar at the bottom.
    Temperature is the "price" (24h change, 3h candles), precipitation is the "volume". */
-:root{
+:root{--fs:1.15; 
   --bg:#000000; --panel:#070707; --line:#262626; --rule:#3a3a3a;
   --amber:#ffa028; --amber-dim:#a8691c; --white:#ececec; --grey:#8b8b8b; --dim:#5c5c5c;
   --hdr:#13244a; --hdr-ink:#ffffff; --up:#3bd65c; --down:#ff4b3e; --yellow:#ffe24a; --cyan:#62c6ff;
@@ -30,7 +30,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
-  background:var(--bg); color:var(--amber); font:12px/1.35 var(--f-mono); font-variant-numeric:tabular-nums;
+  background:var(--bg); color:var(--amber); font:calc(12px * var(--fs))/1.35 var(--f-mono); font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:calc(env(safe-area-inset-bottom,0px) + 58px);
 }
@@ -42,13 +42,13 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 
 /* top bar */
 .topbar{display:flex; align-items:stretch; gap:6px; padding-top:6px}
-.brand{background:var(--amber); color:#000; font:700 12px/1 var(--f-cond); letter-spacing:.06em; padding:6px 7px; display:flex; align-items:center}
+.brand{background:var(--amber); color:#000; font:700 calc(12px * var(--fs))/1 var(--f-cond); letter-spacing:.06em; padding:6px 7px; display:flex; align-items:center}
 .loc{flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center}
-.loc b{font:600 15px/1.1 var(--f-cond); color:var(--white); letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.loc span{font-size:10.5px; color:var(--grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.loc b{font:600 calc(15px * var(--fs))/1.1 var(--f-cond); color:var(--white); letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.loc span{font-size:calc(10.5px * var(--fs)); color:var(--grey); overflow-wrap:anywhere}
 .clock{text-align:right; display:flex; flex-direction:column; justify-content:center}
-.clock b{font:600 15px/1.1 var(--f-mono); color:var(--white)}
-.clock span{font-size:10.5px; color:var(--grey)}
+.clock b{font:600 calc(15px * min(var(--fs),1.3))/1.1 var(--f-mono); color:var(--white)}
+.clock span{font-size:calc(10.5px * var(--fs)); color:var(--grey)}
 
 .cmd{display:flex; align-items:center; gap:8px; margin-top:6px; padding:5px 6px; background:#111; border:1px solid var(--line)}
 .cmd .prompt{color:var(--yellow); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:uppercase}
@@ -56,7 +56,7 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 .status{font-weight:600; white-space:nowrap}
 .status::before{content:""; display:inline-block; width:7px; height:7px; margin-right:5px; background:currentColor; vertical-align:1px}
 .status.live{color:var(--up)} .status.stale{color:var(--amber)} .status.err{color:var(--down)}
-.msg{margin-top:4px; padding:6px; border:1px solid var(--down); color:var(--white); font-size:11.5px}
+.msg{margin-top:4px; padding:6px; border:1px solid var(--down); color:var(--white); font-size:calc(11.5px * var(--fs))}
 .msg b{color:var(--down)}
 .msg button{margin-top:6px; background:var(--up); color:#000; border:0; padding:4px 10px; font-weight:700}
 
@@ -69,17 +69,17 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 
 /* panels */
 .panel{margin-top:8px; background:var(--panel); border:1px solid var(--line); scroll-margin-top:calc(env(safe-area-inset-top,0px) + 6px)}
-.ph{display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--hdr); color:var(--hdr-ink); padding:4px 6px; font:600 12px/1.2 var(--f-cond); letter-spacing:.05em; text-transform:uppercase}
+.ph{display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--hdr); color:var(--hdr-ink); padding:4px 6px; font:600 calc(12px * var(--fs))/1.2 var(--f-cond); letter-spacing:.05em; text-transform:uppercase}
 .ph .n{color:var(--yellow); margin-right:6px}
-.ph small{font:500 10.5px var(--f-mono); color:#b9c6e4; letter-spacing:0}
+.ph small{font:500 calc(10.5px * var(--fs)) var(--f-mono); color:#b9c6e4; letter-spacing:0}
 .pb{padding:6px}
 
 /* quote */
 .quote{display:flex; align-items:flex-end; justify-content:space-between; gap:8px; padding:4px 2px 6px; border-bottom:1px solid var(--line)}
-.last{font:600 44px/0.95 var(--f-mono); color:var(--white); letter-spacing:-1px}
-.last small{font-size:16px; color:var(--grey); margin-left:3px; letter-spacing:0}
-.chg{text-align:right; font-weight:600; font-size:15px; line-height:1.2}
-.chg span{display:block; font-size:10.5px; font-weight:400; color:var(--grey)}
+.last{font:600 calc(44px * min(var(--fs),1.3))/0.95 var(--f-mono); color:var(--white); letter-spacing:-1px}
+.last small{font-size:calc(16px * var(--fs)); color:var(--grey); margin-left:3px; letter-spacing:0}
+.chg{text-align:right; font-weight:600; font-size:calc(15px * var(--fs)); line-height:1.2}
+.chg span{display:block; font-size:calc(10.5px * var(--fs)); font-weight:400; color:var(--grey)}
 .condline{display:flex; justify-content:space-between; gap:8px; padding:5px 2px; color:var(--white); text-transform:uppercase; border-bottom:1px solid var(--line)}
 .kv{display:grid; grid-template-columns:1fr 1fr; column-gap:10px}
 .kv div{display:flex; justify-content:space-between; gap:6px; padding:3px 2px; border-bottom:1px dotted #1d1d1d; min-width:0; white-space:nowrap}
@@ -87,7 +87,7 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 .kv div > span:last-child{color:var(--white); overflow:hidden; text-overflow:ellipsis}
 
 /* tables */
-.tbl{width:100%; border-collapse:collapse; font-size:11.5px}
+.tbl{width:100%; border-collapse:collapse; font-size:calc(11.5px * var(--fs))}
 .tbl th{color:var(--grey); font-weight:500; text-align:right; padding:3px 3px; border-bottom:1px solid var(--rule); white-space:nowrap}
 .tbl td{text-align:right; padding:2px 3px; color:var(--white); white-space:nowrap; border-bottom:1px solid #141414}
 .tbl th:first-child, .tbl td:first-child{text-align:left}
@@ -97,59 +97,64 @@ button:focus-visible, a:focus-visible{outline:2px solid var(--yellow); outline-o
 .tbl tr.now td.up, .tbl tr.now td.dn{color:#000}
 .scrollx{overflow-x:auto}
 .chart svg{display:block; width:100%; height:auto}
-.legend{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:10.5px; color:var(--grey); padding:4px 2px 2px}
+.legend{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:calc(10.5px * var(--fs)); color:var(--grey); padding:4px 2px 2px}
 .legend i{display:inline-block; width:8px; height:8px; margin-right:4px; vertical-align:0}
-.sub{color:var(--yellow); font:600 11px var(--f-cond); letter-spacing:.06em; text-transform:uppercase; margin:8px 2px 2px}
+.sub{color:var(--yellow); font:600 calc(11px * var(--fs)) var(--f-cond); letter-spacing:.06em; text-transform:uppercase; margin:8px 2px 2px}
 
-.keybtn{display:inline-flex; align-items:center; gap:6px; border:0; background:var(--amber); color:#000; font:700 11.5px var(--f-cond); letter-spacing:.06em; padding:6px 10px; text-transform:uppercase}
+.keybtn{display:inline-flex; align-items:center; gap:6px; border:0; background:var(--amber); color:#000; font:700 calc(11.5px * var(--fs)) var(--f-cond); letter-spacing:.06em; padding:6px 10px; text-transform:uppercase}
 .keybtn.on{background:var(--up)}
 .posrow{display:flex; justify-content:center; margin-top:6px}
-.note{color:var(--grey); font-size:10.5px; text-align:center; margin:5px 4px 0}
+.note{color:var(--grey); font-size:calc(10.5px * var(--fs)); text-align:center; margin:5px 4px 0}
 
-footer{margin:10px 0 4px; color:var(--dim); font-size:10.5px; line-height:1.6; text-align:center}
+footer{margin:10px 0 4px; color:var(--dim); font-size:calc(10.5px * var(--fs)); line-height:1.6; text-align:center}
 footer a{color:var(--grey)}
 
 /* location keys + add box + watchlist */
 .tabs{display:flex; gap:4px; margin-top:6px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none; border:1px solid var(--rule); background:#0d0d0d; color:var(--amber); font:600 11.5px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; padding:7px 9px; max-width:132px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tabs button{flex:none; border:1px solid var(--rule); background:#0d0d0d; color:var(--amber); font:600 calc(11.5px * var(--fs))/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; padding:7px 9px; max-width:132px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tabs button[aria-pressed="true"]{background:var(--amber); color:#000; border-color:var(--amber)}
 .tabs button.add{color:var(--up); border-color:#1f5a2b}
 .tabs button.add[disabled]{color:var(--dim); border-color:var(--line)}
 .addbox{margin-top:6px; border:1px solid var(--amber-dim); background:var(--panel)}
 .srch{display:flex; align-items:center; gap:6px; border:1px solid var(--rule); background:#000; padding:0 8px}
 .srch span{color:var(--yellow); font-weight:700}
-.srch input{flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--white); font:500 16px/1 var(--f-mono); padding:9px 0; text-transform:uppercase}
+.srch input{flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--white); font:500 calc(16px * var(--fs))/1 var(--f-mono); padding:9px 0; text-transform:uppercase}
 .srch input::placeholder{color:var(--dim)}
 .srch:focus-within{border-color:var(--yellow)}
 .res{margin-top:6px}
 .res button{display:grid; grid-template-columns:1fr auto; gap:2px 8px; width:100%; text-align:left; border:0; border-bottom:1px solid #161616; background:transparent; padding:7px 4px; color:var(--white)}
-.res button b{font:600 13px var(--f-cond); letter-spacing:.04em; text-transform:uppercase}
-.res button span{grid-column:1; color:var(--grey); font-size:10.5px}
-.res button i{grid-row:1 / span 2; grid-column:2; align-self:center; font-style:normal; background:var(--up); color:#000; font:700 11px var(--f-cond); padding:5px 8px}
+.res button b{font:600 calc(13px * var(--fs)) var(--f-cond); letter-spacing:.04em; text-transform:uppercase}
+.res button span{grid-column:1; color:var(--grey); font-size:calc(10.5px * var(--fs))}
+.res button i{grid-row:1 / span 2; grid-column:2; align-self:center; font-style:normal; background:var(--up); color:#000; font:700 calc(11px * var(--fs)) var(--f-cond); padding:5px 8px}
 .res button[disabled] i{background:var(--dim)}
-.res .info{color:var(--grey); font-size:11px; padding:6px 4px}
+.res .info{color:var(--grey); font-size:calc(11px * var(--fs)); padding:6px 4px}
 .addrow{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
 .keybtn.ghost{background:transparent; color:var(--grey); border:1px solid var(--rule)}
-.ph button.mini{text-transform:uppercase; border:1px solid #3c5288; background:transparent; color:#cfd9f2; font:600 10.5px var(--f-cond); letter-spacing:.06em; padding:3px 8px}
+.ph button.mini{text-transform:uppercase; border:1px solid #3c5288; background:transparent; color:#cfd9f2; font:600 calc(10.5px * var(--fs)) var(--f-cond); letter-spacing:.06em; padding:3px 8px}
 .ph button.mini.on{background:var(--down); border-color:var(--down); color:#000}
 .wl tbody tr{cursor:pointer}
 .wl tr.sel td{background:#2a1b06}
 .wl tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
 .wl td.nm{color:var(--amber); font-weight:600; max-width:120px; overflow:hidden; text-overflow:ellipsis}
-.wl button.rm{border:0; background:var(--down); color:#000; font:700 11px var(--f-cond); padding:3px 7px}
+.wl button.rm{border:0; background:var(--down); color:#000; font:700 calc(11px * var(--fs)) var(--f-cond); padding:3px 7px}
 .remote{color:var(--cyan)}
 
 /* function keys */
 .fkeys{position:fixed; left:0; right:0; bottom:0; z-index:20; background:#0b0b0b; border-top:1px solid var(--rule);
   padding:6px max(8px, env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 6px) max(8px, env(safe-area-inset-left,0px))}
 .fkeys div{max-width:560px; margin:0 auto; display:grid; grid-template-columns:1.2fr repeat(6,1fr); gap:3px}
-.fkeys button{border:0; height:36px; font:700 10.5px/1 var(--f-cond); letter-spacing:.05em; text-transform:uppercase; background:var(--yellow); color:#000; padding:0}
+.fkeys button{border:0; min-height:36px; height:calc(36px * min(var(--fs),1.3)); font:700 calc(10.5px * min(var(--fs),1.1))/1 var(--f-cond); letter-spacing:.03em; white-space:nowrap; text-transform:uppercase; background:var(--yellow); color:#000; padding:0}
 .fkeys button.go{background:var(--up)}
 .fkeys button.go.busy{background:var(--amber)}
 .blink{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion: reduce){ .ticker-track,.blink{animation:none} .ticker{overflow-x:auto} }
+.big .kv{grid-template-columns:1fr}
+.wlnote{margin:0; padding:8px 9px 10px; color:var(--grey)}
+.cmd .tsz{display:flex; gap:3px; margin-left:6px}
+.cmd .tsz button{border:1px solid var(--rule); background:#0d0d0d; color:var(--amber); font:700 calc(11px * min(var(--fs),1.3))/1 var(--f-cond); padding:5px 7px; min-width:30px}
+.cmd .tsz button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -163,6 +168,7 @@ footer a{color:var(--grey)}
   <div class="cmd">
     <span class="prompt" id="prompt">WX <i>GO</i></span>
     <span class="status stale" id="status">WAIT</span>
+    <span class="tsz"><button id="tsDown" aria-label="Smaller text">A−</button><button id="tsUp" aria-label="Larger text">A+</button></span>
   </div>
   <div class="msg" id="msg" hidden></div>
 
@@ -185,6 +191,7 @@ footer a{color:var(--grey)}
   <section class="panel" id="p-list" aria-label="Watchlist">
     <div class="ph"><span><span class="n">0)</span>Watchlist monitor</span><span><small id="listAsof"></small> <button type="button" class="mini" id="editBtn" aria-pressed="false">Edit</button></span></div>
     <div class="pb scrollx"><table class="tbl wl" id="wlTbl" aria-label="Watchlist"></table></div>
+      <p class="wlnote" id="wlNote" hidden>NO FAVOURITES YET. TAP <span class="up">+ ADD</span> ABOVE TO TRACK UP TO 5 MORE LOCATIONS.</p>
   </section>
 
   <section class="panel" id="p-now" aria-label="Current conditions">
@@ -256,6 +263,27 @@ footer a{color:var(--grey)}
 </nav>
 
 <script>
+
+/* ---------- text size (A− / A+) ---------- */
+const TS_STEPS = [1, 1.15, 1.3, 1.45, 1.6];
+let tsIdx = 1;
+try { const v = parseInt(localStorage.getItem("tscale"), 10); if (v >= 0 && v < TS_STEPS.length) tsIdx = v; } catch (e) {}
+function applyTextSize() {
+  const f = TS_STEPS[tsIdx];
+  document.documentElement.style.setProperty("--fs", f);
+  document.documentElement.classList.toggle("big", f >= 1.3);
+  const dn = document.getElementById("tsDown"), up = document.getElementById("tsUp");
+  if (dn) dn.disabled = tsIdx === 0;
+  if (up) up.disabled = tsIdx === TS_STEPS.length - 1;
+}
+function stepTextSize(d) {
+  tsIdx = Math.max(0, Math.min(TS_STEPS.length - 1, tsIdx + d));
+  try { localStorage.setItem("tscale", String(tsIdx)); } catch (e) {}
+  applyTextSize();
+}
+document.getElementById("tsDown").addEventListener("click", () => stepTextSize(-1));
+document.getElementById("tsUp").addEventListener("click", () => stepTextSize(1));
+applyTextSize();
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -718,7 +746,7 @@ function renderOutlook(){
     // sunrise/sunset line under each day
     if (S.coords){
       const di = sunDay(dayStart(d.time[i]));
-      rows += `<tr><td colspan="10" class="l" style="color:var(--grey);font-size:10.5px;padding-bottom:5px">  ${esc(wmo(d.weather_code[i])[0].toUpperCase())} · SUN ${di.polar ? (di.polar === 'day' ? 'UP 24H' : 'DOWN 24H') : hm(di.rise) + '-' + hm(di.set) + ' ' + durT(di.daylightMin)}</td></tr>`;
+      rows += `<tr><td colspan="10" class="l" style="color:var(--grey);font-size:calc(10.5px * var(--fs));padding-bottom:5px">  ${esc(wmo(d.weather_code[i])[0].toUpperCase())} · SUN ${di.polar ? (di.polar === 'day' ? 'UP 24H' : 'DOWN 24H') : hm(di.rise) + '-' + hm(di.set) + ' ' + durT(di.daylightMin)}</td></tr>`;
     }
   }
   $('dTbl').innerHTML = rows + '</tbody>';
@@ -995,7 +1023,7 @@ function renderList(){
       <td>${q ? esc(f0(q.ws)) + ' ' + (q.ws >= 2 ? cardinal(q.wd) : 'CLM') : '--'}</td>
       ${S.editing ? `<td>${r.fav ? `<button type="button" class="rm" data-rm="${esc(r.id)}" aria-label="Remove ${esc(r.name)}">✕</button>` : ''}</td>` : ''}</tr>`;
   });
-  if (!S.favs.length) html += `<tr><td colspan="${S.editing ? 9 : 8}" class="l g" style="white-space:normal;padding:8px 3px">NO FAVOURITES YET. TAP <span class="up">+ ADD</span> ABOVE TO TRACK UP TO 5 MORE LOCATIONS.</td></tr>`;
+  $("wlNote").hidden = !!S.favs.length;
   $('wlTbl').innerHTML = html + '</tbody>';
   $('wlTbl').querySelectorAll('tr[data-view]').forEach(tr => tr.onclick = ev => { if (ev.target.closest('[data-rm]')) return; useView(tr.dataset.view); });
   $('wlTbl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => removeFav(b.dataset.rm));
