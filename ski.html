@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swiss Ski Weather</title>
+<meta name="description" content="Live weather, snow depth, 3-day outlook and warnings for Celerina, St. Moritz, Zermatt, Flims-Laax, Davos, Arosa, Verbier and Gstaad.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ski Weather">
+<meta name="theme-color" content="#0f2a4a">
+<link rel="manifest" href="ski.webmanifest">
+<link rel="apple-touch-icon" href="ski-180.png">
+<link rel="icon" href="ski-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3f8; --surface:#ffffff; --ink:#0f2238; --muted:#566a80; --line:#d6e0ea; --soft:#f1f5fa;
+  --navy:#0f2a4a; --ice:#3d8fd6; --snow:#5aa9e6; --cold:#2a62c9; --wind:#c4630d; --heavy:#7a4fd0; --ok:#1f8a4c;
+  --f-display:"Familjen Grotesk","Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#08121e; --surface:#111d2c; --ink:#e7eef6; --muted:#8ea2b8; --line:#1f3146; --soft:#162536;
+    --navy:#0a1d33; --ice:#6cb4f0; --snow:#7cc0f4; --cold:#7aa7ff; --wind:#ffa257; --heavy:#b393ff; --ok:#4fc47f; color-scheme:dark; }
+}
+*{box-sizing:border-box; min-width:0}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font:16px/1.5 var(--f-body); -webkit-font-smoothing:antialiased; overflow-x:clip; padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+a{color:inherit}
+.wrap{max-width:1240px; margin:0 auto; padding-left:max(20px,env(safe-area-inset-left,0px)); padding-right:max(20px,env(safe-area-inset-right,0px))}
+
+/* header band with mountains */
+.band{position:relative; color:#fff; background:linear-gradient(180deg,#0f2a4a 0%,#24507f 62%,#5d8fc0 100%); padding-top:calc(env(safe-area-inset-top,0px) + 26px); overflow:hidden}
+.band .wrap{position:relative; z-index:1; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:110px}
+.band h1{margin:0; font:700 clamp(32px,5vw,50px)/1.05 var(--f-display); letter-spacing:-.6px}
+.band p{margin:6px 0 0; font-size:15.5px; opacity:.88}
+.band .when{text-align:right; flex:none; font-size:14px; opacity:.9}
+.band .when b{display:block; font:600 clamp(26px,3.6vw,36px)/1 var(--f-display)}
+.band button{margin-top:10px; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.12); color:#fff; border-radius:999px; font:600 14px var(--f-body); padding:10px 16px; min-height:44px; cursor:pointer}
+.band button:focus-visible{outline:2px solid #fff; outline-offset:2px}
+.peaks{position:absolute; left:0; right:0; bottom:-1px; width:100%; height:130px; display:block}
+
+/* warnings */
+.alerts{margin-top:-58px; position:relative; z-index:2; background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px 18px; box-shadow:0 10px 30px rgba(15,42,74,.12)}
+.alerts h2{margin:0 0 10px; font:700 13px/1 var(--f-body); text-transform:uppercase; letter-spacing:.11em; color:var(--muted)}
+.alerts ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:8px}
+.alerts li{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:var(--soft); font-size:14.5px; line-height:1.35}
+.alerts li b{display:block; font:600 15.5px/1.25 var(--f-display)}
+.alerts .none{color:var(--ok); font-weight:600; background:transparent; padding:0}
+.ico{flex:none; width:26px; height:26px; border-radius:8px; display:grid; place-items:center; color:#fff; font:700 14px/1 var(--f-body)}
+.ico svg{width:17px; height:17px}
+.t-cold .ico{background:var(--cold)} .t-wind .ico{background:var(--wind)} .t-snow .ico{background:var(--heavy)}
+
+h2.sec{font:700 13px/1 var(--f-body); text-transform:uppercase; letter-spacing:.11em; color:var(--muted); margin:28px 2px 12px}
+
+/* at a glance */
+.glance{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:6px 0; overflow-x:auto}
+.glance table{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; min-width:640px}
+.glance th{font:600 11.5px/1.2 var(--f-body); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); text-align:right; padding:10px 14px 8px; white-space:nowrap}
+.glance th:first-child, .glance td:first-child{text-align:left}
+.glance td{padding:11px 14px; border-top:1px solid var(--line); text-align:right; white-space:nowrap; font-size:15px}
+.glance td:first-child a{font:600 16px var(--f-display); text-decoration:none}
+.glance td:first-child a:hover{text-decoration:underline}
+.glance .wx{display:inline-flex; align-items:center; gap:6px; justify-content:flex-end}
+.glance svg{width:24px; height:24px; color:var(--ink)}
+.glance .flag{display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:4px; vertical-align:1px}
+.flag.cold{background:var(--cold)} .flag.wind{background:var(--wind)} .flag.snow{background:var(--heavy)}
+.depth{display:inline-flex; align-items:center; gap:8px; justify-content:flex-end}
+.depth i{display:inline-block; width:64px; height:7px; border-radius:4px; background:var(--line); overflow:hidden; position:relative}
+.depth i span{position:absolute; left:0; top:0; bottom:0; background:var(--snow); border-radius:4px}
+
+/* resort cards */
+.grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+@media (max-width:860px){ .grid{grid-template-columns:minmax(0,1fr)} }
+.card{background:var(--surface); border:1px solid var(--line); border-radius:22px; overflow:hidden; scroll-margin-top:16px}
+.card-h{padding:16px 18px 14px; background:linear-gradient(160deg,var(--sky1,#24507f),var(--sky2,#5d8fc0)); color:#fff}
+.card-h h3{margin:0; font:700 26px/1.1 var(--f-display); display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+.card-h h3 small{font:600 12px/1 var(--f-body); letter-spacing:.08em; padding:4px 7px; border-radius:6px; background:rgba(255,255,255,.2)}
+.card-h p{margin:3px 0 0; font-size:13.5px; opacity:.88}
+.levels{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.lvl{background:rgba(255,255,255,.14); border-radius:14px; padding:10px 12px}
+.lvl > span{display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.08em; opacity:.85}
+.lvl .row{display:flex; align-items:center; gap:8px; margin-top:2px}
+.lvl .t{font:600 38px/1 var(--f-display); letter-spacing:-1px; font-variant-numeric:tabular-nums}
+.lvl .t sup{font-size:16px; vertical-align:top; position:relative; top:4px; margin-left:1px; letter-spacing:0}
+.lvl svg.w{width:38px; height:38px; color:#fff; --cloud-fill:rgba(255,255,255,.25)}
+.lvl em{display:block; font-style:normal; font-size:13px; opacity:.92; margin-top:4px; line-height:1.35}
+.body{padding:14px 18px 16px}
+.snowrow{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
+.snowrow div span{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); line-height:1.25}
+.snowrow div b{font:600 21px/1.25 var(--f-display); font-variant-numeric:tabular-nums}
+.snowrow div b small{font-size:13px; font-weight:500; color:var(--muted); margin-left:2px}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+.chip{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; padding:6px 10px; border-radius:999px; color:#fff}
+.chip.cold{background:var(--cold)} .chip.wind{background:var(--wind)} .chip.snow{background:var(--heavy)}
+.outlook{margin-top:14px; border-top:1px solid var(--line)}
+.oh, .od{display:grid; grid-template-columns:minmax(0,1.3fr) 34px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.9fr); align-items:center; gap:6px; font-variant-numeric:tabular-nums}
+.oh{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); padding:10px 0 4px}
+.oh span:not(:first-child){text-align:right}
+.oh span:nth-child(2){visibility:hidden}
+.od{padding:8px 0; border-top:1px solid var(--line); font-size:14.5px}
+.od > span:not(:first-child){text-align:right}
+.od b{font:600 15.5px/1.2 var(--f-display)}
+.od small{display:block; font-size:12px; color:var(--muted)}
+.od svg{width:30px; height:30px; color:var(--ink)}
+.od .sn{color:var(--snow); font-weight:600}
+.od .hot{color:var(--wind); font-weight:600}
+.od .ice{color:var(--cold); font-weight:600}
+.msg{margin:14px 0 0; padding:12px 14px; border-radius:14px; background:var(--soft); color:var(--muted); font-size:14.5px}
+footer{margin-top:28px; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.7}
+.skeleton{opacity:.5}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>Swiss Ski Weather</h1>
+      <p>Eight resorts · village and mountain · snow, outlook and warnings</p>
+    </div>
+    <div class="when"><b id="clock">--:--</b>Swiss time<br><span id="updated">Loading…</span><br><button type="button" id="refresh">Refresh</button></div>
+  </div>
+  <svg class="peaks" viewBox="0 0 1200 130" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 130V78l90-38 70 26 120-62 95 50 60-22 110 58 130-74 90 46 70-20 120 60 90-34 155 40v20z" fill="#9fc0de" opacity=".55"/>
+    <path d="M0 130V96l140-46 80 28 130-58 110 62 90-30 140 54 110-44 120 40 110-36 170 52v32z" fill="#d7e6f3"/>
+    <path d="M350 20l-26 17 14-2 12 9 10-9 15 6zM740 10l-22 19 16-4 10 9 12-9 14 5zM1040 46l-20 14 13-2 9 7 9-7 11 3z" fill="#fff"/>
+    <path d="M0 130v-14c200-18 400-22 600-12s400 8 600-6v32z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<main class="wrap">
+  <section class="alerts" aria-label="Warnings">
+    <h2>Warnings · now and next 3 days</h2>
+    <ul id="alerts"><li class="none">Checking the forecast…</li></ul>
+  </section>
+
+  <h2 class="sec">At a glance</h2>
+  <div class="glance"><table aria-label="All resorts at a glance">
+    <thead><tr><th>Resort</th><th>Now</th><th>Village</th><th>Mountain</th><th>Snow on mountain</th><th>Last 24 h</th><th>Next 3 days</th><th>Gusts</th></tr></thead>
+    <tbody id="glance"><tr><td colspan="8" class="skeleton">Loading…</td></tr></tbody>
+  </table></div>
+
+  <h2 class="sec">Resorts</h2>
+  <div class="grid" id="cards"></div>
+
+  <footer>
+    Forecast from <a href="https://open-meteo.com/">Open-Meteo</a> weather models. Snow depths are model estimates and can differ from resorts' measured figures.<br>
+    Warnings: gusts of 60 km/h or more (lifts may close), temperatures below −15 °C, or 30 cm or more of snow in a day.<br>
+    Always check the official avalanche bulletin at <a href="https://www.slf.ch/en/avalanche-bulletin-and-snow-situation/">slf.ch</a> before going off-piste.
+  </footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TZ = 'Europe/Zurich';
+const PI = Math.PI;
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const CARD = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const cardinal = deg => CARD[Math.round(((deg%360)+360)%360 / 22.5) % 16];
+/* ---------- weather codes & icons ---------- */
+const WMO = {
+  0:['Clear','clear'],1:['Mostly clear','partly'],2:['Partly cloudy','partly'],3:['Overcast','cloudy'],
+  45:['Fog','fog'],48:['Freezing fog','fog'],
+  51:['Light drizzle','drizzle'],53:['Drizzle','drizzle'],55:['Heavy drizzle','drizzle'],
+  56:['Freezing drizzle','drizzle'],57:['Freezing drizzle','drizzle'],
+  61:['Light rain','rain'],63:['Rain','rain'],65:['Heavy rain','rain'],66:['Freezing rain','rain'],67:['Freezing rain','rain'],
+  71:['Light snow','snow'],73:['Snow','snow'],75:['Heavy snow','snow'],77:['Snow grains','snow'],
+  80:['Rain showers','rain'],81:['Rain showers','rain'],82:['Heavy showers','rain'],85:['Snow showers','snow'],86:['Heavy snow showers','snow'],
+  95:['Thunderstorms','storm'],96:['Thunderstorms with hail','storm'],99:['Thunderstorms with hail','storm']
+};
+const wmo = c => WMO[c] || ['Unknown','cloudy'];
+const CLOUD = 'M10 25h13.5a5.5 5.5 0 0 0 .6-10.97A7.5 7.5 0 0 0 9.6 16.2 4.5 4.5 0 0 0 10 25z';
+const SUNG = (cx,cy,r,ray) => {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--sun-ico,#f5b041)" stroke="none"/>`;
+  for (let i=0;i<8;i++){ const a=i*PI/4, x1=cx+Math.cos(a)*(r+2.2), y1=cy+Math.sin(a)*(r+2.2), x2=cx+Math.cos(a)*(r+2.2+ray), y2=cy+Math.sin(a)*(r+2.2+ray);
+    s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--sun-ico,#f5b041)"/>`; }
+  return s;
+};
+const MOON = (cx,cy,r) => `<path d="M${cx+r*0.35} ${cy-r} a${r} ${r} 0 1 0 ${r*0.65} ${r*1.55} a${r*0.8} ${r*0.8} 0 0 1 -${r*0.65} -${r*1.55}z" fill="#dfe6f2" stroke="none"/>`;
+function icon(kind, night){
+  const up = `<g transform="translate(0 -4)"><path d="${CLOUD}" fill="currentColor" fill-opacity=".14"/></g>`;
+  const upc = `<g transform="translate(0 -4)"><path d="${CLOUD}"/></g>`;
+  let b = '';
+  switch(kind){
+    case 'clear': b = night ? MOON(16,16,8) : SUNG(16,16,6,3.2); break;
+    case 'partly': b = (night ? MOON(12,11,6) : SUNG(12,11,4.5,2.4)) + `<path d="${CLOUD}" fill="var(--cloud-fill,#fff)" fill-opacity=".92" transform="translate(3 2) scale(.85)"/><path d="${CLOUD}" transform="translate(3 2) scale(.85)"/>`; break;
+    case 'cloudy': b = `<path d="${CLOUD}" fill="currentColor" fill-opacity=".14"/><path d="${CLOUD}"/>`; break;
+    case 'fog': b = `<path d="M6 12h20M4 17h24M7 22h18M10 27h12"/>`; break;
+    case 'drizzle': b = up + upc + `<path d="M11 25v1.5M16 26v1.5M21 25v1.5M13.5 29v.5M18.5 29v.5"/>`; break;
+    case 'rain': b = up + upc + `<path d="M11 24l-1.5 4M16 24l-1.5 5M21 24l-1.5 4"/>`; break;
+    case 'snow': b = up + upc + `<g fill="currentColor" stroke="none"><circle cx="11" cy="26" r="1.3"/><circle cx="16" cy="28" r="1.3"/><circle cx="21" cy="26" r="1.3"/><circle cx="13.5" cy="30.5" r="1.1"/><circle cx="18.5" cy="30.5" r="1.1"/></g>`; break;
+    case 'storm': b = up + upc + `<path d="M17 22l-4 5h4l-2 4" stroke="var(--sun-ico,#f5b041)"/>`; break;
+  }
+  return `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${b}</g>`;
+}
+
+// village = resort centre; mountain = a main upper ski station. Elevations are passed to the model so temperatures are corrected for height.
+const RESORTS = [
+  {id:'celerina',  name:'Celerina',   canton:'GR', v:{lat:46.5121, lon:9.8578, el:1730}, m:{lat:46.5230, lon:9.8290, el:2278, name:'Marguns'}},
+  {id:'stmoritz',  name:'St. Moritz', canton:'GR', v:{lat:46.4980, lon:9.8380, el:1822}, m:{lat:46.5095, lon:9.8105, el:2486, name:'Corviglia'}},
+  {id:'zermatt',   name:'Zermatt',    canton:'VS', v:{lat:46.0207, lon:7.7491, el:1608}, m:{lat:45.9893, lon:7.7277, el:2939, name:'Trockener Steg'}},
+  {id:'flimslaax', name:'Flims-Laax', canton:'GR', v:{lat:46.8355, lon:9.2846, el:1081}, m:{lat:46.8383, lon:9.2271, el:2228, name:'Crap Sogn Gion'}},
+  {id:'davos',     name:'Davos',      canton:'GR', v:{lat:46.8003, lon:9.8326, el:1560}, m:{lat:46.8330, lon:9.8064, el:2662, name:'Weissfluhjoch'}},
+  {id:'arosa',     name:'Arosa',      canton:'GR', v:{lat:46.7792, lon:9.6786, el:1775}, m:{lat:46.7889, lon:9.6461, el:2653, name:'Weisshorn'}},
+  {id:'verbier',   name:'Verbier',    canton:'VS', v:{lat:46.0966, lon:7.2286, el:1500}, m:{lat:46.0990, lon:7.2720, el:2730, name:'Les Attelas'}},
+  {id:'gstaad',    name:'Gstaad',     canton:'BE', v:{lat:46.4750, lon:7.2860, el:1050}, m:{lat:46.4548, lon:7.3122, el:1936, name:'Wasserngrat'}}
+];
+const COLD = -15, WIND = 60, STORM = 90, HEAVY = 30;
+let DATA = null, fetchedAt = 0;
+try { const c = JSON.parse(localStorage.getItem('skiwx')); if (c && c.data) { DATA = c.data; fetchedAt = c.at; } } catch(e){}
+
+async function load(){
+  const pts = RESORTS.flatMap(r => [r.v, r.m]);
+  const q = new URLSearchParams({
+    latitude: pts.map(p => p.lat).join(','), longitude: pts.map(p => p.lon).join(','), elevation: pts.map(p => p.el).join(','),
+    timezone: TZ, forecast_days: '4', past_days: '1',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,snow_depth',
+    hourly: 'snowfall,snow_depth',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max'
+  });
+  const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+  if (!r.ok) throw new Error('weather ' + r.status);
+  const j = await r.json();
+  const arr = Array.isArray(j) ? j : [j];
+  return RESORTS.map((res, i) => ({v: arr[2*i], m: arr[2*i+1]}));
+}
+
+/* ---------- helpers ---------- */
+const T = c => c == null ? '--' : Math.round(c);
+const cm = m => m == null ? null : Math.round(m * 100);
+const fmtTime = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', timeZone:TZ});
+const dayName = (s, i) => i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Intl.DateTimeFormat('en-GB', {weekday:'long', timeZone:'UTC'}).format(new Date(s + 'T12:00:00Z'));
+const dayShort = s => new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', timeZone:'UTC'}).format(new Date(s + 'T12:00:00Z'));
+function nowIndex(w){ const k = (w.current.time || '').slice(0,13); return w.hourly.time.findIndex(t => t.slice(0,13) === k); }
+function snowLast24(w){ const i = nowIndex(w); if (i < 0) return null; let s = 0; for (let k = Math.max(0, i-23); k <= i; k++) s += w.hourly.snowfall[k] || 0; return s; }
+function todayIdx(w){ return w.daily.time.indexOf((w.current.time || '').slice(0,10)); }
+function depthNow(w){ if (w.current.snow_depth != null) return w.current.snow_depth; const i = nowIndex(w); return i >= 0 ? w.hourly.snow_depth[i] : null; }
+function skyFor(code, isDay){
+  const k = wmo(code)[1];
+  if (!isDay) return ['#0d1d36','#28406a'];
+  if (k === 'clear' || k === 'partly') return ['#1d5fae','#6fb0e8'];
+  if (k === 'snow') return ['#5c7392','#9fb3c9'];
+  return ['#4a5f7a','#8495aa'];
+}
+
+/* ---------- warnings ---------- */
+function warningsFor(r, d){
+  const out = [], ti = Math.max(0, todayIdx(d.m));
+  const levels = [['village', d.v], ['mountain', d.m]];
+  // cold: current and daily minima
+  let cold = null;
+  for (const [lv, w] of levels){
+    if (w.current.temperature_2m < COLD && (!cold || w.current.temperature_2m < cold.t)) cold = {t: w.current.temperature_2m, lv, when: 'now'};
+    for (let i = ti; i < Math.min(ti + 4, w.daily.time.length); i++){
+      const t = w.daily.temperature_2m_min[i];
+      if (t != null && t < COLD && (!cold || t < cold.t)) cold = {t, lv, when: dayName(w.daily.time[i], i - ti).replace('Today', 'today').replace('Tomorrow', 'tomorrow')};
+    }
+  }
+  if (cold) out.push({type:'cold', title:`Very cold: ${T(cold.t)} °C`, text:`On the ${cold.lv === 'mountain' ? 'mountain (' + r.m.name + ')' : 'village'} ${cold.when === 'now' ? 'right now' : cold.when}. Cover up and watch for frostbite.`});
+  // wind: gusts
+  let wind = null;
+  for (const [lv, w] of levels){
+    if (w.current.wind_gusts_10m >= WIND && (!wind || w.current.wind_gusts_10m > wind.g)) wind = {g: w.current.wind_gusts_10m, lv, when: 'now'};
+    for (let i = ti; i < Math.min(ti + 4, w.daily.time.length); i++){
+      const g = w.daily.wind_gusts_10m_max[i];
+      if (g != null && g >= WIND && (!wind || g > wind.g)) wind = {g, lv, when: dayName(w.daily.time[i], i - ti).replace('Today', 'today').replace('Tomorrow', 'tomorrow')};
+    }
+  }
+  if (wind) out.push({type:'wind', title:`${wind.g >= STORM ? 'Storm-force gusts' : 'High winds'}: ${T(wind.g)} km/h`, text:`On the ${wind.lv === 'mountain' ? 'mountain (' + r.m.name + ')' : 'village'} ${wind.when === 'now' ? 'right now' : wind.when}. Upper lifts may close.`});
+  // heavy snow
+  let snow = null;
+  for (let i = ti; i < Math.min(ti + 4, d.m.daily.time.length); i++){
+    const s = d.m.daily.snowfall_sum[i];
+    if (s != null && s >= HEAVY && (!snow || s > snow.s)) snow = {s, when: dayName(d.m.daily.time[i], i - ti).replace('Today', 'today').replace('Tomorrow', 'tomorrow')};
+  }
+  if (snow) out.push({type:'snow', title:`Heavy snowfall: ${T(snow.s)} cm`, text:`Expected on the mountain ${snow.when}. Roads may need chains; avalanche danger can rise.`});
+  return out;
+}
+const ICON_W = {
+  cold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6 4 18M9 3l3 3 3-3M9 21l3-3 3 3"/></svg>',
+  wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>',
+  snow: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="7" r="2"/><circle cx="14" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="9" cy="14" r="2"/><circle cx="15" cy="19" r="2"/><circle cx="5" cy="20" r="1.6"/></svg>'
+};
+
+/* ---------- render ---------- */
+function render(){
+  $('clock').textContent = fmtTime.format(new Date());
+  if (!DATA){ $('cards').innerHTML = RESORTS.map(r => `<article class="card skeleton"><div class="card-h"><h3>${esc(r.name)}</h3><p>Loading…</p></div></article>`).join(''); return; }
+  $('updated').textContent = 'Updated ' + fmtTime.format(new Date(fetchedAt));
+  const allWarn = [];
+  let glance = '', cards = '';
+  RESORTS.forEach((r, idx) => {
+    const d = DATA[idx]; if (!d || !d.v || !d.m) return;
+    const warn = warningsFor(r, d); warn.forEach(w => allWarn.push({...w, resort: r}));
+    const cv = d.v.current, cmn = d.m.current;
+    const ti = Math.max(0, todayIdx(d.m));
+    const dv = cm(depthNow(d.v)), dm = cm(depthNow(d.m));
+    const s24 = snowLast24(d.m);
+    let next3 = 0; for (let i = ti + 1; i <= ti + 3 && i < d.m.daily.time.length; i++) next3 += d.m.daily.snowfall_sum[i] || 0;
+    const gust = Math.max(cmn.wind_gusts_10m || 0, cv.wind_gusts_10m || 0);
+    const [lab, kind] = wmo(cmn.weather_code);
+    glance += `<tr><td><a href="#${r.id}">${esc(r.name)}</a>${warn.map(w => `<span class="flag ${w.type}" title="${esc(w.title)}"></span>`).join('')}</td>
+      <td><span class="wx"><svg viewBox="0 0 32 32" aria-hidden="true">${icon(kind, !cmn.is_day)}</svg>${esc(lab)}</span></td>
+      <td>${T(cv.temperature_2m)}°</td><td>${T(cmn.temperature_2m)}°</td>
+      <td><span class="depth">${dm != null ? dm + ' cm' : '--'}<i><span style="width:${Math.min(100, (dm || 0)/3).toFixed(0)}%"></span></i></span></td>
+      <td>${s24 != null ? Math.round(s24) + ' cm' : '--'}</td><td>${Math.round(next3)} cm</td><td>${T(gust)} km/h</td></tr>`;
+
+    const [c1, c2] = skyFor(cmn.weather_code, cmn.is_day);
+    const lvl = (title, w, el) => { const c = w.current, [l, k] = wmo(c.weather_code);
+      return `<div class="lvl"><span>${title} · ${el.toLocaleString('en-GB')} m</span><div class="row"><span class="t">${esc(T(c.temperature_2m))}<sup>°C</sup></span><svg class="w" viewBox="0 0 32 32" aria-hidden="true">${icon(k, !c.is_day)}</svg></div>
+        <em>${esc(l)} · feels ${T(c.apparent_temperature)}°<br>Wind ${T(c.wind_speed_10m)} km/h ${c.wind_speed_10m >= 2 ? cardinal(c.wind_direction_10m) : ''} · gusts ${T(c.wind_gusts_10m)}</em></div>`; };
+    let rows = '';
+    for (let i = ti + 1; i <= ti + 3 && i < d.m.daily.time.length; i++){
+      const [dl, dk] = wmo(d.m.daily.weather_code[i]);
+      const sn = d.m.daily.snowfall_sum[i] || 0, g = d.m.daily.wind_gusts_10m_max[i], mn = d.m.daily.temperature_2m_min[i];
+      rows += `<div class="od" aria-label="${esc(dayName(d.m.daily.time[i], i - ti))}: ${esc(dl)}">
+        <span><b>${esc(dayName(d.m.daily.time[i], i - ti))}</b><small>${esc(dayShort(d.m.daily.time[i]))} · ${esc(dl)}</small></span>
+        <svg viewBox="0 0 32 32" aria-hidden="true">${icon(dk, false)}</svg>
+        <span>${T(d.v.daily.temperature_2m_max[i])}° / ${T(d.v.daily.temperature_2m_min[i])}°</span>
+        <span class="${mn < COLD ? 'ice' : ''}">${T(d.m.daily.temperature_2m_max[i])}° / ${T(mn)}°</span>
+        <span class="${sn >= 1 ? 'sn' : ''}">${sn >= 0.5 ? Math.round(sn) + ' cm' : '–'}</span>
+        <span class="${g >= WIND ? 'hot' : ''}">${T(g)} km/h</span>
+      </div>`;
+    }
+    cards += `<article class="card" id="${r.id}" aria-label="${esc(r.name)}">
+      <div class="card-h" style="--sky1:${c1};--sky2:${c2}">
+        <h3>${esc(r.name)} <small>${esc(r.canton)}</small></h3>
+        <p>Mountain readings at ${esc(r.m.name)}</p>
+        <div class="levels">${lvl('Village', d.v, r.v.el)}${lvl('Mountain', d.m, r.m.el)}</div>
+      </div>
+      <div class="body">
+        <div class="snowrow">
+          <div><span>Snow in village</span><b>${dv != null ? dv : '--'}<small>cm</small></b></div>
+          <div><span>Snow on mountain</span><b>${dm != null ? dm : '--'}<small>cm</small></b></div>
+          <div><span>New snow, last 24 h</span><b>${s24 != null ? Math.round(s24) : '--'}<small>cm</small></b></div>
+          <div><span>New snow, next 3 days</span><b>${Math.round(next3)}<small>cm</small></b></div>
+        </div>
+        ${warn.length ? `<div class="chips">${warn.map(w => `<span class="chip ${w.type}">${ICON_W[w.type].replace('<svg', '<svg width="14" height="14"')}${esc(w.title)}</span>`).join('')}</div>` : ''}
+        <div class="outlook">
+          <div class="oh"><span>3-day outlook</span><span></span><span>Village</span><span>Mountain</span><span>Snow</span><span>Gusts</span></div>
+          ${rows}
+        </div>
+      </div>
+    </article>`;
+  });
+  $('glance').innerHTML = glance;
+  $('cards').innerHTML = cards;
+  $('alerts').innerHTML = allWarn.length
+    ? allWarn.map(w => `<li class="t-${w.type}"><span class="ico">${ICON_W[w.type]}</span><span><b>${esc(w.resort.name)} · ${esc(w.title)}</b>${esc(w.text)}</span></li>`).join('')
+    : '<li class="none">No warnings: no gusts of 60 km/h or more, nothing below −15 °C and no heavy snowfall expected in the next 3 days.</li>';
+}
+
+async function refresh(force){
+  if (!force && Date.now() - fetchedAt < 10*6e4) { render(); return; }
+  const b = $('refresh'); b.disabled = true; b.textContent = 'Refreshing…';
+  try {
+    DATA = await load(); fetchedAt = Date.now();
+    try { localStorage.setItem('skiwx', JSON.stringify({data: DATA, at: fetchedAt})); } catch(e){}
+  } catch(e){
+    $('updated').textContent = DATA ? 'Offline · showing ' + fmtTime.format(new Date(fetchedAt)) : 'Could not load the forecast';
+  }
+  render();
+  b.disabled = false; b.textContent = 'Refresh';
+}
+render();
+refresh(true);
+$('refresh').onclick = () => refresh(true);
+setInterval(() => { if (!document.hidden) refresh(false); }, 60*1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(false); });
+})();
+</script>
+</body>
+</html>
