@@ -103,6 +103,10 @@ button:focus-visible{outline:2px solid var(--sun); outline-offset:2px}
 .stat b{font:600 14.5px/1.3 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap}
 
 /* panels */
+.cam-frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:var(--line)}
+.cam-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+.cam-note{margin:10px 0 0; font-size:13px; opacity:.8}
+.cam-note a{color:var(--sea); font-weight:600; white-space:nowrap}
 .panel{color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px}
 .panel-h{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px}
 .panel-h h2{margin:0; font:600 12px/1 var(--f-body); text-transform:uppercase; letter-spacing:.1em; color:var(--muted)}
@@ -260,6 +264,15 @@ footer a{color:inherit}
   <section class="panel" data-box="sea" aria-label="Tides and waves">
     <div class="panel-h"><h2>Tides &amp; waves</h2><small id="seaWhere"></small></div>
     <div id="seaBody"><p class="sea-msg">Finding the nearest sea…</p></div>
+  </section>
+
+  <section class="panel" data-box="cam" aria-label="Bracklesham Bay webcam">
+    <div class="panel-h"><h2>Bracklesham Bay webcam</h2><small>via Windy</small></div>
+    <div class="cam-frame">
+      <iframe src="https://webcams.windy.com/webcams/public/embed/player/1732025992/day" title="Bracklesham Bay webcam" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="cam-note">Daylight pictures, updated through the day. Dark at night.
+      <a href="https://www.windy.com/webcams/1732025992" target="_blank" rel="noopener">Open full feed ↗</a></p>
   </section>
 
   <section class="panel" data-box="hourly" aria-label="Today hour by hour">
@@ -1103,6 +1116,7 @@ const BOXES = [
   {id:'page',    name:'Page',                 note:'Background behind the boxes, and the header and footer text'},
   {id:'hero',    name:'Current conditions',   note:'Default background follows the sun'},
   {id:'sea',     name:'Tides & waves'},
+  {id:'cam',     name:'Bracklesham webcam'},
   {id:'hourly',  name:'Today, hour by hour'},
   {id:'sun',     name:'Sunrise, sunset & moon'},
   {id:'outlook', name:'3-day outlook'},
