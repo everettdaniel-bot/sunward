@@ -103,10 +103,13 @@ button:focus-visible{outline:2px solid var(--sun); outline-offset:2px}
 .stat b{font:600 14.5px/1.3 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap}
 
 /* panels */
-.cam-frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:var(--line)}
-.cam-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
-.cam-note{margin:10px 0 0; font-size:13px; opacity:.8}
-.cam-note a{color:var(--sea); font-weight:600; white-space:nowrap}
+.cam-links{display:grid; gap:8px}
+.cam-btn{display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:10px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); color:inherit; text-decoration:none; background:color-mix(in srgb, var(--sea) 8%, transparent)}
+.cam-btn b{font-size:15px}
+.cam-btn span{grid-column:1; font-size:12.5px; opacity:.75}
+.cam-btn i{grid-column:2; grid-row:1 / span 2; font-style:normal; font-size:18px; color:var(--sea)}
+.cam-btn:active{transform:scale(.99)}
+.cam-note{margin:10px 0 0; font-size:12.5px; opacity:.7}
 .panel{color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px}
 .panel-h{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:10px}
 .panel-h h2{margin:0; font:600 12px/1 var(--f-body); text-transform:uppercase; letter-spacing:.1em; color:var(--muted)}
@@ -266,13 +269,14 @@ footer a{color:inherit}
     <div id="seaBody"><p class="sea-msg">Finding the nearest sea…</p></div>
   </section>
 
-  <section class="panel" data-box="cam" aria-label="Bracklesham Bay webcam">
-    <div class="panel-h"><h2>Bracklesham Bay webcam</h2><small>via Windy</small></div>
-    <div class="cam-frame">
-      <iframe src="https://webcams.windy.com/webcams/public/embed/player/1732025992/day" title="Bracklesham Bay webcam" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <section class="panel" data-box="cam" aria-label="Bracklesham Bay webcams">
+    <div class="panel-h"><h2>Bracklesham Bay webcams</h2><small>tap to watch</small></div>
+    <div class="cam-links">
+      <a class="cam-btn" href="https://www.windy.com/webcams/1732025992" target="_blank" rel="noopener"><b>Windy</b><span>Beach camera · daylight pictures</span><i>↗</i></a>
+      <a class="cam-btn" href="https://www.thebeachwatersports.co.uk/current-conditions/bracklesham-live-webcam/" target="_blank" rel="noopener"><b>The Beach Watersports</b><span>Live stream · 24 hours</span><i>↗</i></a>
+      <a class="cam-btn" href="https://www.brackleshamboardriders.co.uk/weather" target="_blank" rel="noopener"><b>Bracklesham Boardriders</b><span>Shore cam and weather station</span><i>↗</i></a>
     </div>
-    <p class="cam-note">Daylight pictures, updated through the day. Dark at night.
-      <a href="https://www.windy.com/webcams/1732025992" target="_blank" rel="noopener">Open full feed ↗</a></p>
+    <p class="cam-note">These cameras don't allow their pictures inside other apps, so each opens in Safari.</p>
   </section>
 
   <section class="panel" data-box="hourly" aria-label="Today hour by hour">
@@ -1116,7 +1120,7 @@ const BOXES = [
   {id:'page',    name:'Page',                 note:'Background behind the boxes, and the header and footer text'},
   {id:'hero',    name:'Current conditions',   note:'Default background follows the sun'},
   {id:'sea',     name:'Tides & waves'},
-  {id:'cam',     name:'Bracklesham webcam'},
+  {id:'cam',     name:'Bracklesham webcams'},
   {id:'hourly',  name:'Today, hour by hour'},
   {id:'sun',     name:'Sunrise, sunset & moon'},
   {id:'outlook', name:'3-day outlook'},
